@@ -1,4 +1,138 @@
 package com.ribollitiago.tvshows.presentation.home
 
-class HomeScreen {
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import coil3.compose.AsyncImage
+import com.ribollitiago.tvshows.domain.model.Show
+
+@Composable
+fun HomeScreen(
+    viewModel: HomeViewModel,
+    onShowClick: (Int) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val state by viewModel.uiState.collectAsStateWithLifecycle()
+
+    HomeContent(
+        state = state,
+        onRetry = viewModel::retry,
+        onShowClick = onShowClick,
+        modifier = modifier
+    )
+}
+
+@Composable
+fun HomeContent(
+    state: HomeUiState,
+    onRetry: () -> Unit,
+    onShowClick: (Int) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    when(state) {
+        is HomeUiState.Loading -> {
+            Box(
+                modifier = modifier.fillMaxSize(),
+                contentAlignment = Alignment.Center
+            ) {
+                CircularProgressIndicator()
+            }
+        }
+
+        is HomeUiState.Empty -> {
+            Box(
+                modifier = modifier.fillMaxSize(),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(text = "Nenhuma série encontrada.")
+            }
+        }
+
+        is HomeUiState.Error -> {
+            Column(
+                modifier = modifier
+                    .fillMaxSize()
+                    .padding(16.dp),
+                verticalArrangement = Arrangement.Center,
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                Text(text = state.message)
+                Spacer(modifier = Modifier.height(12.dp))
+                Button(onClick = onRetry) {
+                    Text(text = "Tentar novamente")
+                }
+            }
+        }
+
+        is HomeUiState.Success -> {
+            LazyColumn(
+                modifier = modifier.fillMaxSize(),
+                contentPadding = PaddingValues(16.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                items(
+                    items = state.shows,
+                    key = { it.id }
+                ) { show ->
+                    ShowItem(
+                        show = show,
+                        onClick = { onShowClick(show.id) }
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ShowItem(
+    show: Show,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Card(
+        modifier = modifier
+            .fillMaxSize()
+            .clickable(onClick = onClick)
+    ) {
+        Row(
+            modifier = Modifier.padding(12.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            AsyncImage(
+                model = show.imageUrl,
+                contentDescription = "Pôster de ${show.name}",
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.size(width = 64.dp, height = 90.dp)
+            )
+            Spacer(modifier = Modifier.width(12.dp))
+            Text(
+                text = show.name,
+                style = MaterialTheme.typography.titleMedium
+            )
+        }
+    }
 }
