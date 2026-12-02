@@ -9,5 +9,6 @@ fun ShowDto.toDomain() = Show(
     imageUrl = image?.medium,
     rating = rating?.average,
     genres = genres,
-    summary = summary
+    summary = summary,
+    url = url
 )

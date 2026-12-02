@@ -9,5 +9,6 @@ data class ShowDto(
     val genres: List<String> = emptyList(),
     val image: ImageDto? = null,
     val rating: RatingDto? = null,
-    val summary: String? = null
+    val summary: String? = null,
+    val url: String? = null
 )

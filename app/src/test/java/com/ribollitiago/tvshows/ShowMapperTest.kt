@@ -18,7 +18,8 @@ class ShowMapperTest {
             genres = listOf("Drama", "Crime"),
             image = ImageDto(medium = "https://img.test/medium.jgp", original = "https://img.test/orig.jpg"),
             rating = RatingDto(average = 9.5),
-            summary = "<p>A chemistry teacher...</p>"
+            summary = "<p>A chemistry teacher...</p>",
+            url = "https://www.tvmaze.com/shows/169/breaking-bad"
         )
 
         val result = dto.toDomain()
@@ -29,7 +30,7 @@ class ShowMapperTest {
         assertEquals("https://img.test/medium.jgp", result.imageUrl)
         assertEquals(9.5, result.rating)
         assertEquals("<p>A chemistry teacher...</p>", result.summary)
-
+        assertEquals("https://www.tvmaze.com/shows/169/breaking-bad", result.url)
     }
 
     @Test
@@ -40,7 +41,8 @@ class ShowMapperTest {
             genres = emptyList(),
             image = null,
             rating = null,
-            summary = null
+            summary = null,
+            url = null
         )
 
         val result = dto.toDomain()
@@ -51,5 +53,6 @@ class ShowMapperTest {
         assertNull(result.imageUrl)
         assertNull(result.rating)
         assertNull(result.summary)
+        assertNull(result.url)
     }
 }
