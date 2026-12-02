@@ -24,7 +24,7 @@ class HomeViewModel @Inject constructor(
         loadShows()
     }
 
-    fun loadShows() {
+    private fun loadShows() {
         viewModelScope.launch {
             _uiState.value = HomeUiState.Loading
             showRepository.getShows()

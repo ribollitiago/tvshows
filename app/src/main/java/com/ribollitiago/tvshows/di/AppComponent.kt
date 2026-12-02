@@ -1,6 +1,7 @@
 package com.ribollitiago.tvshows.di
 
 import com.ribollitiago.tvshows.domain.repository.ShowRepository
+import com.ribollitiago.tvshows.presentation.details.DetailsViewModel
 import com.ribollitiago.tvshows.presentation.home.HomeViewModel
 import dagger.Component
 import javax.inject.Singleton
@@ -10,4 +11,5 @@ import javax.inject.Singleton
 interface AppComponent {
     fun showRepository(): ShowRepository
     fun homeViewModel(): HomeViewModel
+    fun detailsViewModelFactory(): DetailsViewModel.Factory
 }
