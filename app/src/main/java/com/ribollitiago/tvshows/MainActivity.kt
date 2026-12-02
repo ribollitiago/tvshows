@@ -11,17 +11,33 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
+import com.ribollitiago.tvshows.presentation.home.HomeScreen
+import com.ribollitiago.tvshows.presentation.home.HomeViewModel
 import com.ribollitiago.tvshows.ui.theme.TvshowsTheme
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+
+        val repository = (application as TvShowsApp).appComponent.showRepository()
+
         setContent {
             TvshowsTheme {
                 Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
-                    Greeting(
-                        name = "Android",
+
+                    val homeViewModel: HomeViewModel = viewModel(
+                        factory = viewModelFactory {
+                            initializer { HomeViewModel(repository) }
+                        }
+                    )
+
+                    HomeScreen(
+                        viewModel = homeViewModel,
+                        onShowClick = {},
                         modifier = Modifier.padding(innerPadding)
                     )
                 }
