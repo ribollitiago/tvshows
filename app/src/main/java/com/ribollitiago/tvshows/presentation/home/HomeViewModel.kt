@@ -23,10 +23,10 @@ class HomeViewModel(
         loadShows()
     }
 
-    fun loadShows(query: String = DEFAULT_QUERY) {
+    fun loadShows() {
         viewModelScope.launch {
             _uiState.value = HomeUiState.Loading
-            showRepository.searchShows(query)
+            showRepository.getShows()
                 .onSuccess { shows ->
                     _uiState.value = if (shows.isEmpty()) {
                         HomeUiState.Empty
@@ -40,9 +40,5 @@ class HomeViewModel(
                     )
                 }
         }
-    }
-
-    companion object {
-        private const val DEFAULT_QUERY = "girls"
     }
 }

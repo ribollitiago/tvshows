@@ -23,6 +23,11 @@ class ShowRepositoryImpl @Inject constructor(
             api.getShow(id).toDomain()
         }
 
+    override suspend fun getShows(page: Int): Result<List<Show>> =
+        safeCall {
+            api.getShows(page).map { it.toDomain() }
+        }
+
     private suspend fun <T> safeCall(block: suspend () -> T): Result<T> =
         try {
             Result.success(block())
