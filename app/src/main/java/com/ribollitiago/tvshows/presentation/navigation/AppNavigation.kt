@@ -9,8 +9,10 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
+import androidx.navigation.navigation
 import androidx.navigation.toRoute
 import com.ribollitiago.tvshows.di.AppComponent
+import com.ribollitiago.tvshows.presentation.details.DetailsScreen
 import com.ribollitiago.tvshows.presentation.details.DetailsViewModel
 import com.ribollitiago.tvshows.presentation.home.HomeScreen
 import com.ribollitiago.tvshows.presentation.home.HomeViewModel
@@ -48,7 +50,10 @@ fun AppNavigation(
                 }
             )
 
-            //DetailsScreen()
+            DetailsScreen(
+                viewModel = viewModel,
+                onBackClick = { navController.popBackStack() }
+                )
         }
     }
 }
