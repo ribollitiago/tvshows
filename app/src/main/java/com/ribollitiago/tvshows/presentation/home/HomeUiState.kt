@@ -4,7 +4,10 @@ import com.ribollitiago.tvshows.domain.model.Show
 
 sealed interface HomeUiState {
     data object Loading : HomeUiState
-    data class Success(val shows: List<Show>) : HomeUiState
+    data class Success(
+        val shows: List<Show>,
+        val isLoadingMore: Boolean = false
+    ) : HomeUiState
     data object Empty : HomeUiState
     data class Error(val message: String) : HomeUiState
 }

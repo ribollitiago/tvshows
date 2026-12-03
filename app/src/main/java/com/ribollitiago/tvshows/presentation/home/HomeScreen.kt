@@ -1,5 +1,10 @@
 package com.ribollitiago.tvshows.presentation.home
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -15,18 +20,26 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SmallFloatingActionButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.ContentScale
@@ -39,6 +52,10 @@ import coil3.compose.AsyncImage
 import com.ribollitiago.tvshows.R
 import com.ribollitiago.tvshows.domain.model.Show
 import com.ribollitiago.tvshows.ui.theme.TvShowsTheme
+import kotlinx.coroutines.launch
+
+// Quantos itens antes do fim da lista disparam o carregamento do próximo lote.
+private const val LOAD_MORE_THRESHOLD = 5
 
 @Composable
 fun HomeScreen(
@@ -53,6 +70,7 @@ fun HomeScreen(
     HomeContent(
         state = state,
         onRetry = viewModel::retry,
+        onLoadMore = viewModel::loadMore,
         onShowClick = onShowClick,
         darkTheme = darkTheme,
         onToggleTheme = onToggleTheme,
@@ -65,6 +83,7 @@ fun HomeScreen(
 fun HomeContent(
     state: HomeUiState,
     onRetry: () -> Unit,
+    onLoadMore: () -> Unit,
     onShowClick: (Int) -> Unit,
     darkTheme: Boolean,
     onToggleTheme: () -> Unit,
@@ -100,6 +119,7 @@ fun HomeContent(
         HomeBody(
             state = state,
             onRetry = onRetry,
+            onLoadMore = onLoadMore,
             onShowClick = onShowClick,
             modifier = Modifier
                 .fillMaxSize()
@@ -112,6 +132,7 @@ fun HomeContent(
 private fun HomeBody(
     state: HomeUiState,
     onRetry: () -> Unit,
+    onLoadMore: () -> Unit,
     onShowClick: (Int) -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -151,19 +172,72 @@ private fun HomeBody(
         }
 
         is HomeUiState.Success -> {
-            LazyColumn(
-                modifier = modifier.fillMaxSize(),
-                contentPadding = PaddingValues(16.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                items(
-                    items = state.shows,
-                    key = { it.id }
-                ) { show ->
-                    ShowItem(
-                        show = show,
-                        onClick = { onShowClick(show.id) }
-                    )
+            val listState = rememberLazyListState()
+            val scope = rememberCoroutineScope()
+
+            val nearEnd by remember {
+                derivedStateOf {
+                    val info = listState.layoutInfo
+                    val lastVisible = info.visibleItemsInfo.lastOrNull()?.index ?: 0
+                    info.totalItemsCount > 0 &&
+                        lastVisible >= info.totalItemsCount - LOAD_MORE_THRESHOLD
+                }
+            }
+            val showScrollToTop by remember {
+                derivedStateOf { listState.firstVisibleItemIndex > 0 }
+            }
+
+            LaunchedEffect(nearEnd, state.shows.size) {
+                if (nearEnd) onLoadMore()
+            }
+
+            Box(modifier = modifier.fillMaxSize()) {
+                LazyColumn(
+                    state = listState,
+                    modifier = Modifier.fillMaxSize(),
+                    contentPadding = PaddingValues(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    items(
+                        items = state.shows,
+                        key = { it.id }
+                    ) { show ->
+                        ShowItem(
+                            show = show,
+                            onClick = { onShowClick(show.id) }
+                        )
+                    }
+
+                    if (state.isLoadingMore) {
+                        item {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(16.dp),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                CircularProgressIndicator()
+                            }
+                        }
+                    }
+                }
+
+                AnimatedVisibility(
+                    visible = showScrollToTop,
+                    enter = fadeIn() + slideInVertically { -it },
+                    exit = fadeOut() + slideOutVertically { -it },
+                    modifier = Modifier
+                        .align(Alignment.TopCenter)
+                        .padding(top = 12.dp)
+                ) {
+                    SmallFloatingActionButton(
+                        onClick = { scope.launch { listState.animateScrollToItem(0) } }
+                    ) {
+                        Icon(
+                            imageVector = Icons.Filled.KeyboardArrowUp,
+                            contentDescription = "Voltar ao topo"
+                        )
+                    }
                 }
             }
         }
@@ -235,6 +309,7 @@ private fun HomeContentSuccessPreview() {
                 )
             ),
             onRetry = {},
+            onLoadMore = {},
             onShowClick = {},
             darkTheme = false,
             onToggleTheme = {}
@@ -249,6 +324,7 @@ private fun HomeContentErrorPreview() {
         HomeContent(
             state = HomeUiState.Error("Sem conexão com a internet."),
             onRetry = {},
+            onLoadMore = {},
             onShowClick = {},
             darkTheme = false,
             onToggleTheme = {}

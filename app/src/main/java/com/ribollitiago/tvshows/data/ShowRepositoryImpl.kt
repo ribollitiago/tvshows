@@ -25,7 +25,12 @@ class ShowRepositoryImpl @Inject constructor(
 
     override suspend fun getShows(page: Int): Result<List<Show>> =
         safeCall {
-            api.getShows(page).map { it.toDomain() }
+            try {
+                api.getShows(page).map { it.toDomain() }
+            } catch (e: HttpException) {
+                // O TVMaze responde 404 quando a página não existe: fim do catálogo.
+                if (e.code() == 404) emptyList() else throw e
+            }
         }
 
     private suspend fun <T> safeCall(block: suspend () -> T): Result<T> =
