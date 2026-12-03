@@ -20,6 +20,8 @@ import com.ribollitiago.tvshows.presentation.home.HomeViewModel
 @Composable
 fun AppNavigation(
     appComponent: AppComponent,
+    darkTheme: Boolean,
+    onToggleTheme: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val navController = rememberNavController()
@@ -38,7 +40,9 @@ fun AppNavigation(
 
             HomeScreen(
                 viewModel = viewModel,
-                onShowClick = { id -> navController.navigate(Route.Details(id)) }
+                onShowClick = { id -> navController.navigate(Route.Details(id)) },
+                darkTheme = darkTheme,
+                onToggleTheme = onToggleTheme
             )
         }
 

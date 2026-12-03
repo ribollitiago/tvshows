@@ -18,17 +18,25 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImage
+import com.ribollitiago.tvshows.R
 import com.ribollitiago.tvshows.domain.model.Show
 import com.ribollitiago.tvshows.ui.theme.TvShowsTheme
 
@@ -36,6 +44,8 @@ import com.ribollitiago.tvshows.ui.theme.TvShowsTheme
 fun HomeScreen(
     viewModel: HomeViewModel,
     onShowClick: (Int) -> Unit,
+    darkTheme: Boolean,
+    onToggleTheme: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -44,12 +54,62 @@ fun HomeScreen(
         state = state,
         onRetry = viewModel::retry,
         onShowClick = onShowClick,
+        darkTheme = darkTheme,
+        onToggleTheme = onToggleTheme,
         modifier = modifier
     )
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HomeContent(
+    state: HomeUiState,
+    onRetry: () -> Unit,
+    onShowClick: (Int) -> Unit,
+    darkTheme: Boolean,
+    onToggleTheme: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Scaffold(
+        modifier = modifier.fillMaxSize(),
+        topBar = {
+            TopAppBar(
+                title = {
+                    Text(
+                        text = "TvShows",
+                        fontWeight = FontWeight.SemiBold
+                    )
+                },
+                actions = {
+                    IconButton(onClick = onToggleTheme) {
+                        Icon(
+                            painter = painterResource(
+                                if (darkTheme) R.drawable.ic_light_mode else R.drawable.ic_dark_mode
+                            ),
+                            contentDescription = if (darkTheme) {
+                                "Mudar para tema claro"
+                            } else {
+                                "Mudar para tema escuro"
+                            }
+                        )
+                    }
+                }
+            )
+        }
+    ) { innerPadding ->
+        HomeBody(
+            state = state,
+            onRetry = onRetry,
+            onShowClick = onShowClick,
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(innerPadding)
+        )
+    }
+}
+
+@Composable
+private fun HomeBody(
     state: HomeUiState,
     onRetry: () -> Unit,
     onShowClick: (Int) -> Unit,
@@ -122,19 +182,20 @@ private fun ShowItem(
             .clickable(onClick = onClick)
     ) {
         Row(
-            modifier = Modifier.padding(12.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             AsyncImage(
                 model = show.imageMediumUrl,
                 contentDescription = "Pôster de ${show.name}",
                 contentScale = ContentScale.Crop,
-                modifier = Modifier.size(width = 64.dp, height = 90.dp)
+                modifier = Modifier.size(width = 80.dp, height = 110.dp)
             )
-            Spacer(modifier = Modifier.width(12.dp))
             Text(
                 text = show.name,
-                style = MaterialTheme.typography.titleMedium
+                style = MaterialTheme.typography.titleMedium,
+                modifier = Modifier
+                    .weight(1f)
+                    .padding(horizontal = 16.dp)
             )
         }
     }
@@ -174,7 +235,9 @@ private fun HomeContentSuccessPreview() {
                 )
             ),
             onRetry = {},
-            onShowClick = {}
+            onShowClick = {},
+            darkTheme = false,
+            onToggleTheme = {}
         )
     }
 }
@@ -186,7 +249,9 @@ private fun HomeContentErrorPreview() {
         HomeContent(
             state = HomeUiState.Error("Sem conexão com a internet."),
             onRetry = {},
-            onShowClick = {}
+            onShowClick = {},
+            darkTheme = false,
+            onToggleTheme = {}
         )
     }
 }
