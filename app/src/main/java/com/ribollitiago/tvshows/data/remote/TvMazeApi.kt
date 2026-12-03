@@ -9,7 +9,10 @@ interface TvMazeApi {
     suspend fun searchShows(@Query("q") query: String): List<SearchResultDto>
 
     @GET("shows/{id}")
-    suspend fun getShow(@Path("id") id: Int): ShowDto
+    suspend fun getShow(
+        @Path("id") id: Int,
+        @Query("embed") embed: String = "crew"
+    ): ShowDto
 
     @GET("shows")
     suspend fun getShows(@Query("page") page: Int = 0): List<ShowDto>

@@ -1,5 +1,6 @@
 package com.ribollitiago.tvshows.data.remote
 
+import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
 @Serializable
@@ -10,5 +11,7 @@ data class ShowDto(
     val image: ImageDto? = null,
     val rating: RatingDto? = null,
     val summary: String? = null,
-    val url: String? = null
+    val url: String? = null,
+    val premiered: String? = null,
+    @SerialName("_embedded") val embedded: EmbeddedDto? = null
 )
