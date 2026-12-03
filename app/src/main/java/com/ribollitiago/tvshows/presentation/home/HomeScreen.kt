@@ -25,10 +25,12 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImage
 import com.ribollitiago.tvshows.domain.model.Show
+import com.ribollitiago.tvshows.ui.theme.TvShowsTheme
 
 @Composable
 fun HomeScreen(
@@ -124,7 +126,7 @@ private fun ShowItem(
             verticalAlignment = Alignment.CenterVertically
         ) {
             AsyncImage(
-                model = show.imageUrl,
+                model = show.imageMediumUrl,
                 contentDescription = "Pôster de ${show.name}",
                 contentScale = ContentScale.Crop,
                 modifier = Modifier.size(width = 64.dp, height = 90.dp)
@@ -135,5 +137,56 @@ private fun ShowItem(
                 style = MaterialTheme.typography.titleMedium
             )
         }
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun HomeContentSuccessPreview() {
+    TvShowsTheme {
+        HomeContent(
+            state = HomeUiState.Success(
+                listOf(
+                    Show(
+                        id = 1,
+                        name = "Breaking Bad",
+                        genres = listOf("Drama", "Crime"),
+                        imageMediumUrl = null,
+                        imageOriginalUrl = null,
+                        rating = 9.2,
+                        summary = "Um professor de química vira fabricante de drogas.",
+                        url = null,
+                        premiered = null,
+                        creator = null
+                    ),
+                    Show(
+                        id = 2,
+                        name = "Dark",
+                        genres = listOf("Drama", "Sci-Fi"),
+                        imageMediumUrl = null,
+                        imageOriginalUrl = null,
+                        rating = 8.8,
+                        summary = null,
+                        url = null,
+                        premiered = null,
+                        creator = null
+                    )
+                )
+            ),
+            onRetry = {},
+            onShowClick = {}
+        )
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun HomeContentErrorPreview() {
+    TvShowsTheme {
+        HomeContent(
+            state = HomeUiState.Error("Sem conexão com a internet."),
+            onRetry = {},
+            onShowClick = {}
+        )
     }
 }

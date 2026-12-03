@@ -7,8 +7,9 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import javax.inject.Inject
 
-class HomeViewModel(
+class HomeViewModel @Inject constructor(
     private val showRepository: ShowRepository
 ) : ViewModel() {
 
@@ -23,10 +24,10 @@ class HomeViewModel(
         loadShows()
     }
 
-    fun loadShows(query: String = DEFAULT_QUERY) {
+    private fun loadShows() {
         viewModelScope.launch {
             _uiState.value = HomeUiState.Loading
-            showRepository.searchShows(query)
+            showRepository.getShows()
                 .onSuccess { shows ->
                     _uiState.value = if (shows.isEmpty()) {
                         HomeUiState.Empty
@@ -40,9 +41,5 @@ class HomeViewModel(
                     )
                 }
         }
-    }
-
-    companion object {
-        private const val DEFAULT_QUERY = "girls"
     }
 }

@@ -6,8 +6,14 @@ import com.ribollitiago.tvshows.domain.model.Show
 fun ShowDto.toDomain() = Show(
     id = id,
     name = name,
-    imageUrl = image?.medium,
+    imageMediumUrl = image?.medium,
+    imageOriginalUrl = image?.original,
     rating = rating?.average,
     genres = genres,
-    summary = summary
+    summary = summary,
+    url = url,
+    premiered = premiered,
+    creator = embedded?.crew
+        ?.firstOrNull { it.type == "Creator" }
+        ?.person?.name
 )
