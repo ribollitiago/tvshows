@@ -208,7 +208,9 @@ As decisões de arquitetura, com o motivo e a alternativa descartada em cada uma
 
 - Botão **Mais informações** e testes das ViewModels (itens acima).
 - Busca por nome com `debounce` e paginação infinita na lista.
-- Cache local com Room para uso offline.
+- Cache local com Room para uso offline e **séries favoritas** salvas no aparelho.
+- Conta de usuário com **Firebase Authentication** e sincronização dos favoritos na nuvem (Firestore).
+- **Nota do usuário** e **comentários** por série (exigem backend e regras de segurança, por isso ficaram fora do escopo do case).
 - CI com GitHub Actions (build e testes a cada Pull Request).
 - Testes de interface com Compose Test e Crashlytics para monitoramento.
 - Suporte a modo escuro revisado e a mais idiomas.
