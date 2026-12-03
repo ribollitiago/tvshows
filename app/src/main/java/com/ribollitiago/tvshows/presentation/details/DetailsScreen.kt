@@ -3,7 +3,6 @@ package com.ribollitiago.tvshows.presentation.details
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -12,6 +11,7 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -24,6 +24,8 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
@@ -31,11 +33,13 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.fromHtml
@@ -46,7 +50,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImage
 import com.ribollitiago.tvshows.domain.model.Show
 import com.ribollitiago.tvshows.ui.theme.TvShowsTheme
-import kotlin.div
+import kotlinx.coroutines.launch
 
 @Composable
 fun DetailsScreen(
@@ -99,6 +103,10 @@ fun DetailsContent(
         }
 
         is DetailsUiState.Success -> {
+            val snackbarHostState = remember { SnackbarHostState() }
+            val scope = rememberCoroutineScope()
+            val uriHandler = LocalUriHandler.current
+
             Box(modifier = modifier.fillMaxSize()) {
 
                 Column(
@@ -176,15 +184,50 @@ fun DetailsContent(
                         }
                     }
                 )
+
+                state.show.url?.let { url ->
+                    Column(
+                        modifier = Modifier
+                            .align(Alignment.BottomCenter)
+                            .fillMaxWidth()
+                    ) {
+                        SnackbarHost(hostState = snackbarHostState)
+                        Box(
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            MoreInfoButton(
+                                onClick = {
+                                    try {
+                                        uriHandler.openUri(url)
+                                    } catch (e: IllegalArgumentException) {
+                                        scope.launch {
+                                            snackbarHostState.showSnackbar("Nenhum navegador encontrado para abrir o link")
+                                        }
+                                    }
+                                },
+                                modifier = Modifier
+                                    .padding(16.dp)
+                                    .navigationBarsPadding()
+                            )
+                        }
+                    }
+                }
             }
         }
 
     }
 }
 
+@Composable
+private fun MoreInfoButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
+    Button(onClick = onClick, modifier = modifier.fillMaxWidth()) {
+        Text("Mais informações")
+    }
+}
+
 @Preview(showBackground = true)
 @Composable
-private fun DetailsContentSucessPreview() {
+private fun DetailsContentSuccessPreview() {
     TvShowsTheme {
         DetailsContent(
             state = DetailsUiState.Success(
@@ -196,7 +239,7 @@ private fun DetailsContentSucessPreview() {
                     imageOriginalUrl = "https://static.tvmaze.com/uploads/images/original_untouched/501/1253519.jpg",
                     rating = 9.2,
                     summary = "Um professor de química vira fabricante de drogas.",
-                    url = null,
+                    url = "https://www.tvmaze.com/shows/169/breaking-bad",
                     premiered = "2008-01-20",
                     creator = "Vince Gilligan"
                 )
