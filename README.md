@@ -1,11 +1,11 @@
 # TvShows
 
-Aplicativo Android que consome a [API pública do TVmaze](https://www.tvmaze.com/api) para listar programas de TV e exibir os detalhes de cada um. Desenvolvido como case técnico para a vaga de **Desenvolvedor Android Júnior**.
+Aplicativo Android que consome a [API pública do TVmaze](https://www.tvmaze.com/api) para listar programas de TV e exibir os detalhes de cada um.
 
 ## Sumário
 
 - [Funcionalidades](#funcionalidades)
-- [Requisitos do case](#requisitos-do-case)
+- [Ciclo de vida e navegação](#ciclo-de-vida-e-navegação)
 - [Tecnologias](#tecnologias)
 - [Arquitetura](#arquitetura)
 - [Como executar](#como-executar)
@@ -28,31 +28,7 @@ Aplicativo Android que consome a [API pública do TVmaze](https://www.tvmaze.com
 - Sinopse recebida em HTML é convertida para texto formatado (negrito e itálico preservados).
 - Campos opcionais (imagem, sinopse, nota, criador) ausentes na API são tratados sem quebrar a tela.
 
-## Requisitos do case
-
-| Requisito | Situação | Onde |
-| --- | --- | --- |
-| Kotlin | Atendido | Todo o projeto |
-| Jetpack Compose | Atendido | `presentation/` |
-| Arquitetura MVVM | Atendido | `presentation/` + `domain/` + `data/` |
-| Coroutines e Flow/StateFlow | Atendido | ViewModels e repositório |
-| Consumo de API REST (Retrofit/OkHttp) | Atendido | `data/remote/TvMazeApi.kt`, `di/NetworkModule.kt` |
-| Injeção de dependência (Dagger 2) | Atendido | `di/` |
-| Estados de carregamento, sucesso, erro e vazio | Atendido | `HomeUiState`, `DetailsUiState` |
-| Tentar novamente após erro | Atendido | `retry()` nas ViewModels |
-| Navegação lista → detalhes e retorno | Atendido | `presentation/navigation/` |
-| Campos opcionais tratados (imagem e descrição) | Atendido | `ShowMapper`, `DetailsScreen` |
-| Descrição com marcações HTML legível | Atendido | `AnnotatedString.fromHtml` |
-| Botão **Mais informações** abrindo o `url` no navegador | Pendente | `DetailsScreen` |
-| Listagem a partir de `search/shows?q=postman` | Pendente de alinhamento | `HomeViewModel` hoje usa `GET /shows` |
-| Ao menos um teste unitário | Atendido | `ShowMapperTest` |
-| Dois cenários de testes manuais descritos | Atendido (preencher resultados) | [Testes manuais](#testes-manuais) |
-| Git | Atendido | Histórico em Conventional Commits |
-| README, arquitetura, testes e Kanban | Atendido | Este arquivo |
-
-> Atualize as duas linhas **Pendente** conforme os itens forem concluídos.
-
-### Sobre Activities, Fragments e ciclo de vida
+## Ciclo de vida e navegação
 
 O app usa **uma única `Activity`** (`MainActivity`) com navegação inteiramente em Compose (`navigation-compose`), abordagem recomendada pelo Android para apps novos. Por isso não há `Fragment`s: cada tela é uma função `@Composable`, e a navegação entre elas substitui o papel dos Fragments.
 
@@ -65,14 +41,14 @@ Ciclo de vida:
 
 | Tecnologia | Uso | Por que |
 | --- | --- | --- |
-| Kotlin 2.0.21 | Linguagem | Exigência do case |
-| Jetpack Compose + Material 3 | Interface | Exigência do case |
+| Kotlin 2.0.21 | Linguagem | Linguagem oficial do Android, com null safety e coroutines |
+| Jetpack Compose + Material 3 | Interface | UI declarativa, menos código e fácil de testar e visualizar em previews |
 | Navigation Compose (rotas tipadas) | Navegação | Rotas `@Serializable` evitam strings soltas |
 | Retrofit + OkHttp | Rede | Padrão de mercado, suporte nativo a `suspend` |
 | kotlinx.serialization | JSON | Biblioteca oficial, sem reflexão, respeita null safety |
 | Dagger 2 (KSP) | Injeção de dependência | Grafo validado em tempo de compilação |
 | Coil 3 | Imagens | Feito para Compose e coroutines |
-| Coroutines + StateFlow | Assincronismo e estado | Exigência do case |
+| Coroutines + StateFlow | Assincronismo e estado | Requisições fora da thread principal e estado observável respeitando o ciclo de vida |
 | JUnit 4 + coroutines-test | Testes | Testes rápidos na JVM |
 
 ## Arquitetura
@@ -192,7 +168,7 @@ O APK de debug fica em `app/build/outputs/apk/debug/`.
 | 4 | Série com dados ausentes | Abrir uma série sem imagem ou sem sinopse | A tela abre normalmente; os campos ausentes são omitidos | _Preencher após executar_ |
 | 5 | Rotação de tela | Girar o aparelho na lista e nos detalhes | O conteúdo é mantido, sem nova tela de carregamento | _Preencher após executar_ |
 
-> Preencha a coluna **Resultado observado** com o que você verificou no aparelho, indicando também o dispositivo e a versão do Android usados.
+> Registre em **Resultado observado** o que foi verificado no aparelho, com o dispositivo e a versão do Android usados.
 
 ## Decisões técnicas
 
@@ -216,7 +192,7 @@ As decisões de arquitetura, com o motivo e a alternativa descartada em cada uma
 
 **Em andamento**
 - Botão **Mais informações** (abrir o `url` no navegador)
-- Alinhamento da listagem com o endpoint do case
+- Alinhamento da listagem com o endpoint `search/shows`
 
 **A fazer**
 - Executar e registrar os testes manuais
