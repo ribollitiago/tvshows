@@ -18,18 +18,24 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.KeyboardArrowUp
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SmallFloatingActionButton
 import androidx.compose.material3.Text
@@ -38,13 +44,16 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -66,9 +75,12 @@ fun HomeScreen(
     modifier: Modifier = Modifier
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val query by viewModel.query.collectAsStateWithLifecycle()
 
     HomeContent(
         state = state,
+        query = query,
+        onQueryChange = viewModel::onQueryChange,
         onRetry = viewModel::retry,
         onLoadMore = viewModel::loadMore,
         onShowClick = onShowClick,
@@ -82,6 +94,8 @@ fun HomeScreen(
 @Composable
 fun HomeContent(
     state: HomeUiState,
+    query: String,
+    onQueryChange: (String) -> Unit,
     onRetry: () -> Unit,
     onLoadMore: () -> Unit,
     onShowClick: (Int) -> Unit,
@@ -116,21 +130,71 @@ fun HomeContent(
             )
         }
     ) { innerPadding ->
-        HomeBody(
-            state = state,
-            onRetry = onRetry,
-            onLoadMore = onLoadMore,
-            onShowClick = onShowClick,
+        Column(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
-        )
+        ) {
+            SearchField(
+                query = query,
+                onQueryChange = onQueryChange
+            )
+            HomeBody(
+                state = state,
+                query = query,
+                onRetry = onRetry,
+                onLoadMore = onLoadMore,
+                onShowClick = onShowClick,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f)
+            )
+        }
     }
+}
+
+@Composable
+private fun SearchField(
+    query: String,
+    onQueryChange: (String) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val focusManager = LocalFocusManager.current
+
+    OutlinedTextField(
+        value = query,
+        onValueChange = onQueryChange,
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 8.dp),
+        placeholder = { Text("Buscar série") },
+        leadingIcon = {
+            Icon(
+                imageVector = Icons.Filled.Search,
+                contentDescription = null
+            )
+        },
+        trailingIcon = {
+            if (query.isNotEmpty()) {
+                IconButton(onClick = { onQueryChange("") }) {
+                    Icon(
+                        imageVector = Icons.Filled.Close,
+                        contentDescription = "Limpar busca"
+                    )
+                }
+            }
+        },
+        singleLine = true,
+        shape = RoundedCornerShape(28.dp),
+        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+        keyboardActions = KeyboardActions(onSearch = { focusManager.clearFocus() })
+    )
 }
 
 @Composable
 private fun HomeBody(
     state: HomeUiState,
+    query: String,
     onRetry: () -> Unit,
     onLoadMore: () -> Unit,
     onShowClick: (Int) -> Unit,
@@ -151,7 +215,13 @@ private fun HomeBody(
                 modifier = modifier.fillMaxSize(),
                 contentAlignment = Alignment.Center
             ) {
-                Text(text = "Nenhuma série encontrada.")
+                Text(
+                    text = if (query.isBlank()) {
+                        "Nenhuma série encontrada."
+                    } else {
+                        "Nenhuma série encontrada para \"${query.trim()}\"."
+                    }
+                )
             }
         }
 
@@ -171,7 +241,8 @@ private fun HomeBody(
             }
         }
 
-        is HomeUiState.Success -> {
+        is HomeUiState.Success -> key(query.isNotBlank()) {
+            // key: ao entrar/sair da busca a lista recomeça do topo.
             val listState = rememberLazyListState()
             val scope = rememberCoroutineScope()
 
@@ -308,6 +379,8 @@ private fun HomeContentSuccessPreview() {
                     )
                 )
             ),
+            query = "",
+            onQueryChange = {},
             onRetry = {},
             onLoadMore = {},
             onShowClick = {},
@@ -323,6 +396,8 @@ private fun HomeContentErrorPreview() {
     TvShowsTheme {
         HomeContent(
             state = HomeUiState.Error("Sem conexão com a internet."),
+            query = "",
+            onQueryChange = {},
             onRetry = {},
             onLoadMore = {},
             onShowClick = {},
