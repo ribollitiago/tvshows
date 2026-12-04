@@ -1,5 +1,6 @@
 package com.ribollitiago.tvshows
 
+import com.ribollitiago.tvshows.domain.model.AppError
 import com.ribollitiago.tvshows.domain.model.Show
 import com.ribollitiago.tvshows.presentation.home.HomeUiState
 import com.ribollitiago.tvshows.presentation.home.HomeViewModel
@@ -44,6 +45,7 @@ class HomeViewModelTest {
             url = null,
             premiered = "1994-09-22",
             creator = null
+
         )
     )
 
@@ -68,6 +70,7 @@ class HomeViewModelTest {
         }
 
         val viewModel = HomeViewModel(repository)
+
         advanceUntilIdle()
 
         assertEquals(HomeUiState.Empty, viewModel.uiState.value)
@@ -76,15 +79,16 @@ class HomeViewModelTest {
     @Test
     fun `retry recovers from Error to Success`() = runTest {
         val repository = FakeShowRepository().apply {
-            showsResult = Result.failure(Exception("No internet connection."))
+            showsResult = Result.failure(AppError.NoConnection())
         }
 
         val viewModel = HomeViewModel(repository)
         advanceUntilIdle()
 
         val errorState = viewModel.uiState.value
+
         assertTrue(errorState is HomeUiState.Error)
-        assertEquals("No internet connection.", (errorState as HomeUiState.Error).message)
+        assertTrue((errorState as HomeUiState.Error).error is AppError.NoConnection)
 
         repository.showsResult = Result.success(sampleShows)
         viewModel.retry()

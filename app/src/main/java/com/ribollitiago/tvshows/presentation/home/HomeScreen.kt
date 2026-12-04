@@ -69,12 +69,12 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImage
 import com.ribollitiago.tvshows.R
+import com.ribollitiago.tvshows.domain.model.AppError
 import com.ribollitiago.tvshows.domain.model.Show
 import com.ribollitiago.tvshows.presentation.i18n.LocalAppStrings
 import com.ribollitiago.tvshows.ui.theme.TvShowsTheme
 import kotlinx.coroutines.launch
 
-// Quantos itens antes do fim da lista disparam o carregamento do próximo lote.
 private const val LOAD_MORE_THRESHOLD = 5
 
 @Composable
@@ -386,7 +386,7 @@ private fun HomeBody(
                 verticalArrangement = Arrangement.Center,
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                Text(text = state.message)
+                Text(text = strings.errorMessage(state.error))
                 Spacer(modifier = Modifier.height(12.dp))
                 Button(onClick = onRetry) {
                     Text(text = strings.tryAgain)
@@ -395,7 +395,6 @@ private fun HomeBody(
         }
 
         is HomeUiState.Success -> key(query.isNotBlank()) {
-            // key: ao entrar/sair da busca a lista recomeça do topo.
             val listState = rememberLazyListState()
             val scope = rememberCoroutineScope()
 
@@ -585,7 +584,7 @@ private fun HomeContentSuccessPreview() {
 private fun HomeContentErrorPreview() {
     TvShowsTheme {
         HomeContent(
-            state = HomeUiState.Error("No internet connection."),
+            state = HomeUiState.Error(AppError.NoConnection()),
             query = "",
             filters = HomeFilters(),
             availableGenres = emptyList(),

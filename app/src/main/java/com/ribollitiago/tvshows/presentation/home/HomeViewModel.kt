@@ -3,6 +3,7 @@ package com.ribollitiago.tvshows.presentation.home
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.ribollitiago.tvshows.domain.model.Show
+import com.ribollitiago.tvshows.domain.model.toAppError
 import com.ribollitiago.tvshows.domain.repository.ShowRepository
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -28,7 +29,6 @@ class HomeViewModel @Inject constructor(
     private val _availableGenres = MutableStateFlow<List<String>>(emptyList())
     val availableGenres: StateFlow<List<String>> = _availableGenres.asStateFlow()
 
-    // Séries já baixadas da API (cada página traz ~250) e quantas delas a tela exibe.
     private var loadedShows: List<Show> = emptyList()
     private var lastSearchResults: List<Show> = emptyList()
     private var lastSearchQuery: String = ""
@@ -77,9 +77,7 @@ class HomeViewModel @Inject constructor(
                         }
                         .onFailure { error ->
                             isRefreshing = false
-                            _uiState.value = HomeUiState.Error(
-                                error.message ?: "Error searching shows."
-                            )
+                            _uiState.value = HomeUiState.Error(error.toAppError())
                         }
                 } finally {
                     isRefreshing = false
@@ -189,9 +187,7 @@ class HomeViewModel @Inject constructor(
                 publishSearch()
             }
             .onFailure { error ->
-                _uiState.value = HomeUiState.Error(
-                    error.message ?: "Error searching shows."
-                )
+                _uiState.value = HomeUiState.Error(error.toAppError())
             }
     }
 
@@ -214,7 +210,7 @@ class HomeViewModel @Inject constructor(
 
     private fun fetchNextPage() {
         isFetching = true
-        if (loadedShows.isNotEmpty()) publish() // mostra o indicador no rodapé
+        if (loadedShows.isNotEmpty()) publish()
 
         viewModelScope.launch {
             try {
@@ -237,9 +233,7 @@ class HomeViewModel @Inject constructor(
                         if (isSearching) return@onFailure
 
                         if (loadedShows.isEmpty()) {
-                            _uiState.value = HomeUiState.Error(
-                                error.message ?: "Error loading shows."
-                            )
+                            _uiState.value = HomeUiState.Error(error.toAppError())
                         } else {
                             publish()
                         }

@@ -1,6 +1,7 @@
 package com.ribollitiago.tvshows.presentation.i18n
 
 import androidx.compose.runtime.staticCompositionLocalOf
+import com.ribollitiago.tvshows.domain.model.AppError
 
 enum class AppLanguage(val label: String) {
     EN_US("EN-US"),
@@ -28,9 +29,18 @@ data class AppStrings(
     val creator: (String) -> String,
     val moreInfo: String,
     val noBrowserFound: String,
+    val errorNoConnection: String,
+    val errorServer: (Int) -> String,
+    val errorUnknown: String,
     val genreMap: Map<String, String> = emptyMap()
 ) {
     fun translateGenre(genre: String): String = genreMap[genre] ?: genre
+
+    fun errorMessage(error: AppError): String = when (error) {
+        is AppError.NoConnection -> errorNoConnection
+        is AppError.Server -> errorServer(error.code)
+        is AppError.Unknown -> errorUnknown
+    }
 }
 
 private val EnUsStrings = AppStrings(
@@ -53,7 +63,10 @@ private val EnUsStrings = AppStrings(
     premiered = { date -> "Premiered: $date" },
     creator = { name -> "Creator: $name" },
     moreInfo = "More info",
-    noBrowserFound = "No browser found to open the link"
+    noBrowserFound = "No browser found to open the link",
+    errorNoConnection = "No internet connection. Please check your network.",
+    errorServer = { code -> "Server error ($code). Please try again." },
+    errorUnknown = "Unexpected error while loading data."
 )
 
 private val PtBrGenreMap = mapOf(
@@ -105,6 +118,9 @@ private val PtBrStrings = AppStrings(
     creator = { name -> "Criador: $name" },
     moreInfo = "Mais informações",
     noBrowserFound = "Nenhum navegador encontrado para abrir o link",
+    errorNoConnection = "Sem conexão com a internet. Verifique sua rede.",
+    errorServer = { code -> "Erro no servidor ($code). Tente novamente." },
+    errorUnknown = "Erro inesperado ao carregar os dados.",
     genreMap = PtBrGenreMap
 )
 

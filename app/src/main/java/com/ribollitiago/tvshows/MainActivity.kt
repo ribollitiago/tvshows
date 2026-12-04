@@ -36,8 +36,6 @@ class MainActivity : ComponentActivity() {
             var darkTheme by rememberSaveable { mutableStateOf(systemDark) }
             var language by rememberSaveable { mutableStateOf(AppLanguage.EN_US) }
 
-            // Mantem os icones da barra de status legiveis quando o tema do app
-            // difere do tema do sistema.
             DisposableEffect(darkTheme) {
                 enableEdgeToEdge(
                     statusBarStyle = SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT) { darkTheme },

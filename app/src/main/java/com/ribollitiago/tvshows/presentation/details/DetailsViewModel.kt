@@ -2,6 +2,7 @@ package com.ribollitiago.tvshows.presentation.details
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.ribollitiago.tvshows.domain.model.toAppError
 import com.ribollitiago.tvshows.domain.repository.ShowRepository
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
@@ -33,7 +34,7 @@ class DetailsViewModel @AssistedInject constructor(
             _uiState.value = DetailsUiState.Loading
             showRepository.getShow(id)
                 .onSuccess { _uiState.value = DetailsUiState.Success(it) }
-                .onFailure { _uiState.value = DetailsUiState.Error( it.message ?: "Error loading show details" )}
+                .onFailure { _uiState.value = DetailsUiState.Error(it.toAppError())}
         }
     }
 
