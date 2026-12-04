@@ -31,6 +31,7 @@ class HomeViewModel @Inject constructor(
     // Séries já baixadas da API (cada página traz ~250) e quantas delas a tela exibe.
     private var loadedShows: List<Show> = emptyList()
     private var lastSearchResults: List<Show> = emptyList()
+    private var lastSearchQuery: String = ""
     private var visibleCount = BATCH_SIZE
     private var nextPage = 0
     private var endReached = false
@@ -65,18 +66,24 @@ class HomeViewModel @Inject constructor(
             isRefreshing = true
             searchJob?.cancel()
             searchJob = viewModelScope.launch {
-                val result = showRepository.searchShows(_query.value.trim())
-                isRefreshing = false
-                result
-                    .onSuccess { shows ->
-                        lastSearchResults = shows
-                        publishSearch()
-                    }
-                    .onFailure { error ->
-                        _uiState.value = HomeUiState.Error(
-                            error.message ?: "Error searching shows."
-                        )
-                    }
+                val query = _query.value.trim()
+                try {
+                    showRepository.searchShows(query)
+                        .onSuccess { shows ->
+                            lastSearchResults = shows
+                            lastSearchQuery = query
+                            isRefreshing = false
+                            publishSearch()
+                        }
+                        .onFailure { error ->
+                            isRefreshing = false
+                            _uiState.value = HomeUiState.Error(
+                                error.message ?: "Error searching shows."
+                            )
+                        }
+                } finally {
+                    isRefreshing = false
+                }
             }
             return
         }
@@ -90,29 +97,33 @@ class HomeViewModel @Inject constructor(
         publish()
 
         viewModelScope.launch {
-            val result = showRepository.getShows(0)
-            isRefreshing = false
+            try {
+                val result = showRepository.getShows(0)
+                isRefreshing = false
 
-            if (isSearching) return@launch
+                if (isSearching) return@launch
 
-            result
-                .onSuccess { page ->
-                    if (page.isEmpty()) {
-                        loadedShows = emptyList()
-                        visibleCount = BATCH_SIZE
-                        nextPage = 0
-                        endReached = true
-                    } else {
-                        loadedShows = page
-                        visibleCount = BATCH_SIZE
-                        nextPage = 1
-                        endReached = false
+                result
+                    .onSuccess { page ->
+                        if (page.isEmpty()) {
+                            loadedShows = emptyList()
+                            visibleCount = BATCH_SIZE
+                            nextPage = 0
+                            endReached = true
+                        } else {
+                            loadedShows = page
+                            visibleCount = BATCH_SIZE
+                            nextPage = 1
+                            endReached = false
+                        }
+                        publish()
                     }
-                    publish()
-                }
-                .onFailure {
-                    publish()
-                }
+                    .onFailure {
+                        publish()
+                    }
+            } finally {
+                isRefreshing = false
+            }
         }
     }
 
@@ -174,6 +185,7 @@ class HomeViewModel @Inject constructor(
         showRepository.searchShows(query)
             .onSuccess { shows ->
                 lastSearchResults = shows
+                lastSearchQuery = query
                 publishSearch()
             }
             .onFailure { error ->
@@ -205,32 +217,36 @@ class HomeViewModel @Inject constructor(
         if (loadedShows.isNotEmpty()) publish() // mostra o indicador no rodapé
 
         viewModelScope.launch {
-            val result = showRepository.getShows(nextPage)
-            isFetching = false
+            try {
+                val result = showRepository.getShows(nextPage)
+                isFetching = false
 
-            result
-                .onSuccess { page ->
-                    if (page.isEmpty()) {
-                        endReached = true
-                    } else {
-                        val previousSize = loadedShows.size
-                        loadedShows = loadedShows + page
-                        visibleCount = previousSize + BATCH_SIZE
-                        nextPage++
-                    }
-                    publish()
-                }
-                .onFailure { error ->
-                    if (isSearching) return@onFailure
-
-                    if (loadedShows.isEmpty()) {
-                        _uiState.value = HomeUiState.Error(
-                            error.message ?: "Error loading shows."
-                        )
-                    } else {
+                result
+                    .onSuccess { page ->
+                        if (page.isEmpty()) {
+                            endReached = true
+                        } else {
+                            val previousSize = loadedShows.size
+                            loadedShows = loadedShows + page
+                            visibleCount = previousSize + BATCH_SIZE
+                            nextPage++
+                        }
                         publish()
                     }
-                }
+                    .onFailure { error ->
+                        if (isSearching) return@onFailure
+
+                        if (loadedShows.isEmpty()) {
+                            _uiState.value = HomeUiState.Error(
+                                error.message ?: "Error loading shows."
+                            )
+                        } else {
+                            publish()
+                        }
+                    }
+            } finally {
+                isFetching = false
+            }
         }
     }
 
@@ -279,7 +295,9 @@ class HomeViewModel @Inject constructor(
 
     private fun republishCurrent() {
         if (isSearching) {
-            if (_uiState.value is HomeUiState.Success || _uiState.value is HomeUiState.Empty) {
+            if (lastSearchQuery == _query.value.trim() &&
+                (_uiState.value is HomeUiState.Success || _uiState.value is HomeUiState.Empty)
+            ) {
                 publishSearch()
             }
         } else {
