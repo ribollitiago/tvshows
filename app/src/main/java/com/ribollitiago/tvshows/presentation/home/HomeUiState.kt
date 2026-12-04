@@ -1,5 +1,6 @@
 package com.ribollitiago.tvshows.presentation.home
 
+import com.ribollitiago.tvshows.domain.model.AppError
 import com.ribollitiago.tvshows.domain.model.Show
 
 sealed interface HomeUiState {
@@ -10,7 +11,7 @@ sealed interface HomeUiState {
         val isRefreshing: Boolean = false
     ) : HomeUiState
     data object Empty : HomeUiState
-    data class Error(val message: String) : HomeUiState
+    data class Error(val error: AppError) : HomeUiState
 }
 
 data class HomeFilters(

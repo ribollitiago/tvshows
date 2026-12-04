@@ -2,6 +2,7 @@ package com.ribollitiago.tvshows.data
 
 import com.ribollitiago.tvshows.data.mapper.toDomain
 import com.ribollitiago.tvshows.data.remote.TvMazeApi
+import com.ribollitiago.tvshows.domain.model.AppError
 import com.ribollitiago.tvshows.domain.model.Show
 import com.ribollitiago.tvshows.domain.repository.ShowRepository
 import javax.inject.Inject
@@ -28,7 +29,6 @@ class ShowRepositoryImpl @Inject constructor(
             try {
                 api.getShows(page).map { it.toDomain() }
             } catch (e: HttpException) {
-                // O TVMaze responde 404 quando a página não existe: fim do catálogo.
                 if (e.code() == 404) emptyList() else throw e
             }
         }
@@ -39,10 +39,10 @@ class ShowRepositoryImpl @Inject constructor(
         } catch (e: CancellationException) {
             throw e
         } catch (e: IOException) {
-            Result.failure(Exception("No internet connection. Please check your network.", e))
+            Result.failure(AppError.NoConnection(e))
         } catch (e: HttpException) {
-            Result.failure(Exception("Server error (${e.code()}). Please try again.", e))
+            Result.failure(AppError.Server(e.code(), e))
         } catch (e: Exception) {
-            Result.failure(Exception("Unexpected error while loading data.", e))
+            Result.failure(AppError.Unknown(e))
         }
 }

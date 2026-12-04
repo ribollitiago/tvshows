@@ -1,5 +1,6 @@
 package com.ribollitiago.tvshows
 
+import com.ribollitiago.tvshows.domain.model.AppError
 import com.ribollitiago.tvshows.domain.model.Show
 import com.ribollitiago.tvshows.presentation.details.DetailsUiState
 import com.ribollitiago.tvshows.presentation.details.DetailsViewModel
@@ -37,6 +38,7 @@ class DetailsViewModelTest {
         }
 
         val viewModel = DetailsViewModel(repository, id = 1)
+
         advanceUntilIdle()
 
         val state = viewModel.uiState.value
@@ -47,7 +49,7 @@ class DetailsViewModelTest {
     @Test
     fun `retry recovers from Error to Success`() = runTest {
         val repository = FakeShowRepository().apply {
-            showDetailResult = Result.failure(Exception("Server error (500)."))
+            showDetailResult = Result.failure(AppError.Server(500))
         }
 
         val viewModel = DetailsViewModel(repository, id = 1)
@@ -55,7 +57,9 @@ class DetailsViewModelTest {
 
         val errorState = viewModel.uiState.value
         assertTrue(errorState is DetailsUiState.Error)
-        assertEquals("Server error (500).", (errorState as DetailsUiState.Error).message)
+        val error = (errorState as DetailsUiState.Error).error
+        assertTrue(error is AppError.Server)
+        assertEquals(500, (error as AppError.Server).code)
 
         repository.showDetailResult = Result.success(sampleShow)
         viewModel.retry()
