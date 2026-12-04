@@ -12,3 +12,12 @@ sealed interface HomeUiState {
     data object Empty : HomeUiState
     data class Error(val message: String) : HomeUiState
 }
+
+data class HomeFilters(
+    val selectedGenre: String? = null,
+    val onlyTopRated: Boolean = false,
+    val sortByRating: Boolean = false
+) {
+    val hasActiveFilters: Boolean
+        get() = selectedGenre != null || onlyTopRated || sortByRating
+}

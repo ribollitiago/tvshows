@@ -22,8 +22,15 @@ class HomeViewModel @Inject constructor(
     private val _query = MutableStateFlow("")
     val query: StateFlow<String> = _query.asStateFlow()
 
+    private val _filters = MutableStateFlow(HomeFilters())
+    val filters: StateFlow<HomeFilters> = _filters.asStateFlow()
+
+    private val _availableGenres = MutableStateFlow<List<String>>(emptyList())
+    val availableGenres: StateFlow<List<String>> = _availableGenres.asStateFlow()
+
     // Séries já baixadas da API (cada página traz ~250) e quantas delas a tela exibe.
     private var loadedShows: List<Show> = emptyList()
+    private var lastSearchResults: List<Show> = emptyList()
     private var visibleCount = BATCH_SIZE
     private var nextPage = 0
     private var endReached = false
@@ -62,11 +69,8 @@ class HomeViewModel @Inject constructor(
                 isRefreshing = false
                 result
                     .onSuccess { shows ->
-                        _uiState.value = if (shows.isEmpty()) {
-                            HomeUiState.Empty
-                        } else {
-                            HomeUiState.Success(shows)
-                        }
+                        lastSearchResults = shows
+                        publishSearch()
                     }
                     .onFailure { error ->
                         _uiState.value = HomeUiState.Error(
@@ -128,6 +132,32 @@ class HomeViewModel @Inject constructor(
         }
     }
 
+    fun onToggleGenre(genre: String) {
+        val current = _filters.value
+        _filters.value = current.copy(
+            selectedGenre = if (current.selectedGenre == genre) null else genre
+        )
+        republishCurrent()
+    }
+
+    fun onToggleTopRated() {
+        val current = _filters.value
+        _filters.value = current.copy(onlyTopRated = !current.onlyTopRated)
+        republishCurrent()
+    }
+
+    fun onToggleSortByRating() {
+        val current = _filters.value
+        _filters.value = current.copy(sortByRating = !current.sortByRating)
+        republishCurrent()
+    }
+
+    fun onClearFilters() {
+        if (!_filters.value.hasActiveFilters) return
+        _filters.value = HomeFilters()
+        republishCurrent()
+    }
+
     fun loadMore() {
         if (isSearching || _uiState.value !is HomeUiState.Success || isFetching || isRefreshing) return
 
@@ -143,11 +173,8 @@ class HomeViewModel @Inject constructor(
         _uiState.value = HomeUiState.Loading
         showRepository.searchShows(query)
             .onSuccess { shows ->
-                _uiState.value = if (shows.isEmpty()) {
-                    HomeUiState.Empty
-                } else {
-                    HomeUiState.Success(shows)
-                }
+                lastSearchResults = shows
+                publishSearch()
             }
             .onFailure { error ->
                 _uiState.value = HomeUiState.Error(
@@ -210,19 +237,88 @@ class HomeViewModel @Inject constructor(
     private fun publish() {
         if (isSearching) return
 
-        _uiState.value = if (loadedShows.isEmpty()) {
+        updateAvailableGenres(loadedShows)
+
+        if (loadedShows.isEmpty()) {
+            _uiState.value = HomeUiState.Empty
+            return
+        }
+
+        val visible = if (_filters.value.hasActiveFilters) {
+            applyFilters(loadedShows)
+        } else {
+            loadedShows.take(visibleCount)
+        }
+
+        _uiState.value = if (visible.isEmpty()) {
             HomeUiState.Empty
         } else {
             HomeUiState.Success(
-                shows = loadedShows.take(visibleCount),
+                shows = visible,
                 isLoadingMore = isFetching,
                 isRefreshing = isRefreshing
             )
         }
     }
 
+    private fun publishSearch() {
+        if (!isSearching) return
+
+        updateAvailableGenres(lastSearchResults)
+        val filtered = applyFilters(lastSearchResults)
+
+        _uiState.value = if (filtered.isEmpty()) {
+            HomeUiState.Empty
+        } else {
+            HomeUiState.Success(
+                shows = filtered,
+                isRefreshing = isRefreshing
+            )
+        }
+    }
+
+    private fun republishCurrent() {
+        if (isSearching) {
+            if (_uiState.value is HomeUiState.Success || _uiState.value is HomeUiState.Empty) {
+                publishSearch()
+            }
+        } else {
+            if (loadedShows.isNotEmpty()) {
+                publish()
+            }
+        }
+    }
+
+    private fun applyFilters(shows: List<Show>): List<Show> {
+        val current = _filters.value
+        val filtered = shows.filter { show ->
+            val matchesGenre = current.selectedGenre == null || current.selectedGenre in show.genres
+            val matchesRating = !current.onlyTopRated || (show.rating ?: 0.0) >= MIN_TOP_RATING
+            matchesGenre && matchesRating
+        }
+        return if (current.sortByRating) {
+            filtered.sortedByDescending { it.rating ?: -1.0 }
+        } else {
+            filtered
+        }
+    }
+
+    private fun updateAvailableGenres(shows: List<Show>) {
+        _availableGenres.value = shows
+            .asSequence()
+            .flatMap { it.genres }
+            .groupingBy { it }
+            .eachCount()
+            .entries
+            .sortedByDescending { it.value }
+            .map { it.key }
+            .take(MAX_GENRE_CHIPS)
+    }
+
     private companion object {
         const val BATCH_SIZE = 30
         const val SEARCH_DEBOUNCE_MS = 400L
+        const val MIN_TOP_RATING = 8.0
+        const val MAX_GENRE_CHIPS = 12
     }
 }

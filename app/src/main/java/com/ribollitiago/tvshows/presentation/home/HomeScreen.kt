@@ -22,16 +22,20 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -39,6 +43,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SmallFloatingActionButton
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
@@ -55,6 +60,7 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -77,11 +83,19 @@ fun HomeScreen(
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val query by viewModel.query.collectAsStateWithLifecycle()
+    val filters by viewModel.filters.collectAsStateWithLifecycle()
+    val availableGenres by viewModel.availableGenres.collectAsStateWithLifecycle()
 
     HomeContent(
         state = state,
         query = query,
+        filters = filters,
+        availableGenres = availableGenres,
         onQueryChange = viewModel::onQueryChange,
+        onToggleGenre = viewModel::onToggleGenre,
+        onToggleTopRated = viewModel::onToggleTopRated,
+        onToggleSortByRating = viewModel::onToggleSortByRating,
+        onClearFilters = viewModel::onClearFilters,
         onRetry = viewModel::retry,
         onRefresh = viewModel::refresh,
         onLoadMore = viewModel::loadMore,
@@ -97,7 +111,13 @@ fun HomeScreen(
 fun HomeContent(
     state: HomeUiState,
     query: String,
+    filters: HomeFilters,
+    availableGenres: List<String>,
     onQueryChange: (String) -> Unit,
+    onToggleGenre: (String) -> Unit,
+    onToggleTopRated: () -> Unit,
+    onToggleSortByRating: () -> Unit,
+    onClearFilters: () -> Unit,
     onRetry: () -> Unit,
     onRefresh: () -> Unit,
     onLoadMore: () -> Unit,
@@ -142,9 +162,21 @@ fun HomeContent(
                 query = query,
                 onQueryChange = onQueryChange
             )
+            if (availableGenres.isNotEmpty() || filters.hasActiveFilters) {
+                FilterBar(
+                    availableGenres = availableGenres,
+                    filters = filters,
+                    onToggleGenre = onToggleGenre,
+                    onToggleTopRated = onToggleTopRated,
+                    onToggleSortByRating = onToggleSortByRating,
+                    onClearFilters = onClearFilters
+                )
+            }
             HomeBody(
                 state = state,
                 query = query,
+                hasActiveFilters = filters.hasActiveFilters,
+                onClearFilters = onClearFilters,
                 onRetry = onRetry,
                 onRefresh = onRefresh,
                 onLoadMore = onLoadMore,
@@ -195,11 +227,91 @@ private fun SearchField(
     )
 }
 
+@Composable
+private fun FilterBar(
+    availableGenres: List<String>,
+    filters: HomeFilters,
+    onToggleGenre: (String) -> Unit,
+    onToggleTopRated: () -> Unit,
+    onToggleSortByRating: () -> Unit,
+    onClearFilters: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    LazyRow(
+        modifier = modifier.fillMaxWidth(),
+        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 4.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        item(key = "sort_rating") {
+            FilterChip(
+                selected = filters.sortByRating,
+                onClick = onToggleSortByRating,
+                label = { Text("Melhor nota") },
+                leadingIcon = {
+                    Icon(
+                        imageVector = if (filters.sortByRating) Icons.Filled.Check else Icons.Filled.Star,
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp)
+                    )
+                }
+            )
+        }
+
+        item(key = "top_rated") {
+            FilterChip(
+                selected = filters.onlyTopRated,
+                onClick = onToggleTopRated,
+                label = { Text("Nota 8+") },
+                leadingIcon = if (filters.onlyTopRated) {
+                    {
+                        Icon(
+                            imageVector = Icons.Filled.Check,
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp)
+                        )
+                    }
+                } else null
+            )
+        }
+
+        items(
+            items = availableGenres,
+            key = { "genre_$it" }
+        ) { genre ->
+            val selected = filters.selectedGenre == genre
+            FilterChip(
+                selected = selected,
+                onClick = { onToggleGenre(genre) },
+                label = { Text(genre) },
+                leadingIcon = if (selected) {
+                    {
+                        Icon(
+                            imageVector = Icons.Filled.Check,
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp)
+                        )
+                    }
+                } else null
+            )
+        }
+
+        if (filters.hasActiveFilters) {
+            item(key = "clear_filters") {
+                TextButton(onClick = onClearFilters) {
+                    Text("Limpar")
+                }
+            }
+        }
+    }
+}
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun HomeBody(
     state: HomeUiState,
     query: String,
+    hasActiveFilters: Boolean,
+    onClearFilters: () -> Unit,
     onRetry: () -> Unit,
     onRefresh: () -> Unit,
     onLoadMore: () -> Unit,
@@ -217,17 +329,26 @@ private fun HomeBody(
         }
 
         is HomeUiState.Empty -> {
-            Box(
-                modifier = modifier.fillMaxSize(),
-                contentAlignment = Alignment.Center
+            Column(
+                modifier = modifier
+                    .fillMaxSize()
+                    .padding(16.dp),
+                verticalArrangement = Arrangement.Center,
+                horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 Text(
-                    text = if (query.isBlank()) {
-                        "Nenhuma série encontrada."
-                    } else {
-                        "Nenhuma série encontrada para \"${query.trim()}\"."
+                    text = when {
+                        hasActiveFilters -> "Nenhuma série corresponde aos filtros selecionados."
+                        query.isBlank() -> "Nenhuma série encontrada."
+                        else -> "Nenhuma série encontrada para \"${query.trim()}\"."
                     }
                 )
+                if (hasActiveFilters) {
+                    Spacer(modifier = Modifier.height(12.dp))
+                    Button(onClick = onClearFilters) {
+                        Text(text = "Limpar filtros")
+                    }
+                }
             }
         }
 
@@ -347,13 +468,34 @@ private fun ShowItem(
                 contentScale = ContentScale.Crop,
                 modifier = Modifier.size(width = 80.dp, height = 110.dp)
             )
-            Text(
-                text = show.name,
-                style = MaterialTheme.typography.titleMedium,
+            Column(
                 modifier = Modifier
                     .weight(1f)
-                    .padding(horizontal = 16.dp)
-            )
+                    .padding(horizontal = 16.dp, vertical = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                Text(
+                    text = show.name,
+                    style = MaterialTheme.typography.titleMedium,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
+                )
+                if (show.genres.isNotEmpty() || show.rating != null) {
+                    val subtitle = buildList {
+                        show.rating?.let { add("★ $it") }
+                        if (show.genres.isNotEmpty()) {
+                            add(show.genres.take(3).joinToString(" • "))
+                        }
+                    }.joinToString("  •  ")
+                    Text(
+                        text = subtitle,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+            }
         }
     }
 }
@@ -392,7 +534,13 @@ private fun HomeContentSuccessPreview() {
                 )
             ),
             query = "",
+            filters = HomeFilters(selectedGenre = "Drama", sortByRating = true),
+            availableGenres = listOf("Drama", "Crime", "Sci-Fi"),
             onQueryChange = {},
+            onToggleGenre = {},
+            onToggleTopRated = {},
+            onToggleSortByRating = {},
+            onClearFilters = {},
             onRetry = {},
             onRefresh = {},
             onLoadMore = {},
@@ -410,7 +558,13 @@ private fun HomeContentErrorPreview() {
         HomeContent(
             state = HomeUiState.Error("Sem conexão com a internet."),
             query = "",
+            filters = HomeFilters(),
+            availableGenres = emptyList(),
             onQueryChange = {},
+            onToggleGenre = {},
+            onToggleTopRated = {},
+            onToggleSortByRating = {},
+            onClearFilters = {},
             onRetry = {},
             onRefresh = {},
             onLoadMore = {},
