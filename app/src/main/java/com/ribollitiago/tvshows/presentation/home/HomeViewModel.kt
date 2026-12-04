@@ -28,6 +28,7 @@ class HomeViewModel @Inject constructor(
     private var nextPage = 0
     private var endReached = false
     private var isFetching = false
+    private var isRefreshing = false
     private var searchJob: Job? = null
 
     private val isSearching: Boolean
@@ -46,7 +47,71 @@ class HomeViewModel @Inject constructor(
         }
     }
 
-    /** Chamado a cada alteração do campo de busca; a consulta só sai após uma pausa na digitação. */
+    fun refresh() {
+        if (isRefreshing || isFetching) return
+
+        if (isSearching) {
+            val current = _uiState.value
+            if (current is HomeUiState.Success) {
+                _uiState.value = current.copy(isRefreshing = true)
+            }
+            isRefreshing = true
+            searchJob?.cancel()
+            searchJob = viewModelScope.launch {
+                val result = showRepository.searchShows(_query.value.trim())
+                isRefreshing = false
+                result
+                    .onSuccess { shows ->
+                        _uiState.value = if (shows.isEmpty()) {
+                            HomeUiState.Empty
+                        } else {
+                            HomeUiState.Success(shows)
+                        }
+                    }
+                    .onFailure { error ->
+                        _uiState.value = HomeUiState.Error(
+                            error.message ?: "Erro ao buscar séries."
+                        )
+                    }
+            }
+            return
+        }
+
+        if (loadedShows.isEmpty()) {
+            loadShows()
+            return
+        }
+
+        isRefreshing = true
+        publish()
+
+        viewModelScope.launch {
+            val result = showRepository.getShows(0)
+            isRefreshing = false
+
+            if (isSearching) return@launch
+
+            result
+                .onSuccess { page ->
+                    if (page.isEmpty()) {
+                        loadedShows = emptyList()
+                        visibleCount = BATCH_SIZE
+                        nextPage = 0
+                        endReached = true
+                    } else {
+                        loadedShows = page
+                        visibleCount = BATCH_SIZE
+                        nextPage = 1
+                        endReached = false
+                    }
+                    publish()
+                }
+                .onFailure {
+                    publish()
+                }
+        }
+    }
+
     fun onQueryChange(newQuery: String) {
         _query.value = newQuery
         searchJob?.cancel()
@@ -63,9 +128,8 @@ class HomeViewModel @Inject constructor(
         }
     }
 
-    /** Chamado pela tela quando o usuário chega perto do fim da lista (só vale para o catálogo). */
     fun loadMore() {
-        if (isSearching || _uiState.value !is HomeUiState.Success || isFetching) return
+        if (isSearching || _uiState.value !is HomeUiState.Success || isFetching || isRefreshing) return
 
         if (visibleCount < loadedShows.size) {
             visibleCount += BATCH_SIZE
@@ -137,14 +201,12 @@ class HomeViewModel @Inject constructor(
                             error.message ?: "Erro ao carregar séries."
                         )
                     } else {
-                        // Mantém a lista já exibida; uma nova rolagem tenta de novo.
                         publish()
                     }
                 }
         }
     }
 
-    /** Publica o catálogo; durante uma busca o estado pertence aos resultados dela. */
     private fun publish() {
         if (isSearching) return
 
@@ -153,7 +215,8 @@ class HomeViewModel @Inject constructor(
         } else {
             HomeUiState.Success(
                 shows = loadedShows.take(visibleCount),
-                isLoadingMore = isFetching
+                isLoadingMore = isFetching,
+                isRefreshing = isRefreshing
             )
         }
     }

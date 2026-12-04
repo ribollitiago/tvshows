@@ -40,6 +40,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SmallFloatingActionButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
@@ -82,6 +83,7 @@ fun HomeScreen(
         query = query,
         onQueryChange = viewModel::onQueryChange,
         onRetry = viewModel::retry,
+        onRefresh = viewModel::refresh,
         onLoadMore = viewModel::loadMore,
         onShowClick = onShowClick,
         darkTheme = darkTheme,
@@ -97,6 +99,7 @@ fun HomeContent(
     query: String,
     onQueryChange: (String) -> Unit,
     onRetry: () -> Unit,
+    onRefresh: () -> Unit,
     onLoadMore: () -> Unit,
     onShowClick: (Int) -> Unit,
     darkTheme: Boolean,
@@ -143,6 +146,7 @@ fun HomeContent(
                 state = state,
                 query = query,
                 onRetry = onRetry,
+                onRefresh = onRefresh,
                 onLoadMore = onLoadMore,
                 onShowClick = onShowClick,
                 modifier = Modifier
@@ -191,11 +195,13 @@ private fun SearchField(
     )
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun HomeBody(
     state: HomeUiState,
     query: String,
     onRetry: () -> Unit,
+    onRefresh: () -> Unit,
     onLoadMore: () -> Unit,
     onShowClick: (Int) -> Unit,
     modifier: Modifier = Modifier
@@ -262,52 +268,58 @@ private fun HomeBody(
                 if (nearEnd) onLoadMore()
             }
 
-            Box(modifier = modifier.fillMaxSize()) {
-                LazyColumn(
-                    state = listState,
-                    modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    items(
-                        items = state.shows,
-                        key = { it.id }
-                    ) { show ->
-                        ShowItem(
-                            show = show,
-                            onClick = { onShowClick(show.id) }
-                        )
-                    }
+            PullToRefreshBox(
+                isRefreshing = state.isRefreshing,
+                onRefresh = onRefresh,
+                modifier = modifier.fillMaxSize()
+            ) {
+                Box(modifier = Modifier.fillMaxSize()) {
+                    LazyColumn(
+                        state = listState,
+                        modifier = Modifier.fillMaxSize(),
+                        contentPadding = PaddingValues(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        items(
+                            items = state.shows,
+                            key = { it.id }
+                        ) { show ->
+                            ShowItem(
+                                show = show,
+                                onClick = { onShowClick(show.id) }
+                            )
+                        }
 
-                    if (state.isLoadingMore) {
-                        item {
-                            Box(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(16.dp),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                CircularProgressIndicator()
+                        if (state.isLoadingMore) {
+                            item {
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(16.dp),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    CircularProgressIndicator()
+                                }
                             }
                         }
                     }
-                }
 
-                AnimatedVisibility(
-                    visible = showScrollToTop,
-                    enter = fadeIn() + slideInVertically { -it },
-                    exit = fadeOut() + slideOutVertically { -it },
-                    modifier = Modifier
-                        .align(Alignment.TopCenter)
-                        .padding(top = 12.dp)
-                ) {
-                    SmallFloatingActionButton(
-                        onClick = { scope.launch { listState.animateScrollToItem(0) } }
+                    AnimatedVisibility(
+                        visible = showScrollToTop,
+                        enter = fadeIn() + slideInVertically { -it },
+                        exit = fadeOut() + slideOutVertically { -it },
+                        modifier = Modifier
+                            .align(Alignment.TopCenter)
+                            .padding(top = 12.dp)
                     ) {
-                        Icon(
-                            imageVector = Icons.Filled.KeyboardArrowUp,
-                            contentDescription = "Voltar ao topo"
-                        )
+                        SmallFloatingActionButton(
+                            onClick = { scope.launch { listState.animateScrollToItem(0) } }
+                        ) {
+                            Icon(
+                                imageVector = Icons.Filled.KeyboardArrowUp,
+                                contentDescription = "Voltar ao topo"
+                            )
+                        }
                     }
                 }
             }
@@ -382,6 +394,7 @@ private fun HomeContentSuccessPreview() {
             query = "",
             onQueryChange = {},
             onRetry = {},
+            onRefresh = {},
             onLoadMore = {},
             onShowClick = {},
             darkTheme = false,
@@ -399,6 +412,7 @@ private fun HomeContentErrorPreview() {
             query = "",
             onQueryChange = {},
             onRetry = {},
+            onRefresh = {},
             onLoadMore = {},
             onShowClick = {},
             darkTheme = false,
