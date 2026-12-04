@@ -18,15 +18,18 @@ Aplicativo Android que consome a [API pública do TVmaze](https://www.tvmaze.com
 ## Funcionalidades
 
 **Tela 1 — Lista de programas**
-- Lista de séries com nome e imagem (`image.medium`, a versão mais leve).
-- Indicador de carregamento, estado vazio e mensagem de erro com botão **Tentar novamente**.
+- Lista de séries com nome, nota, gêneros e imagem (`image.medium`, a versão mais leve).
+- Busca por nome com *debounce* (400 ms), barra de filtros (ordenação por nota, nota 8+ e gêneros dinâmicos) e paginação automática conforme a rolagem.
+- *Pull-to-refresh* para recarregar a lista e botão flutuante para voltar ao topo.
+- Alternância de tema (claro/escuro, respeitando o sistema por padrão) e de idioma (**EN-US** / **PT-BR**) no cabeçalho.
+- Indicador de carregamento, estado vazio (com opção de limpar filtros) e mensagem de erro com botão de nova tentativa.
 - Toque no item abre a tela de detalhes.
 
 **Tela 2 — Detalhes do programa**
-- Imagem em alta resolução com efeito de fade, botão de voltar sobre a imagem e conteúdo rolável.
-- Nome, gêneros (chips), data de lançamento, criador e sinopse.
+- Imagem em alta resolução com efeito de fade, botão de voltar visível em todos os estados (carregamento, erro e conteúdo) e conteúdo rolável.
+- Nome, gêneros (chips), data de lançamento, criador, sinopse e botão **More info / Mais informações** para abrir a página do TVmaze no navegador do dispositivo.
 - Sinopse recebida em HTML é convertida para texto formatado (negrito e itálico preservados).
-- Campos opcionais (imagem, sinopse, nota, criador) ausentes na API são tratados sem quebrar a tela.
+- Campos opcionais (imagem, sinopse, nota, criador, URL) ausentes na API são tratados sem quebrar a tela.
 
 ## Ciclo de vida e navegação
 
@@ -82,8 +85,9 @@ com.ribollitiago.tvshows
 │   ├── model                Show
 │   └── repository           ShowRepository (contrato)
 ├── presentation
-│   ├── home                 HomeScreen, HomeViewModel, HomeUiState
+│   ├── home                 HomeScreen, HomeViewModel, HomeUiState, HomeFilters
 │   ├── details              DetailsScreen, DetailsViewModel, DetailsUiState
+│   ├── i18n                 AppStrings, AppLanguage, LocalAppStrings (EN-US / PT-BR)
 │   └── navigation           Routes e AppNavigation
 ├── di                       AppComponent, NetworkModule, RepositoryModule
 └── ui/theme                 Tema Material 3
@@ -108,7 +112,7 @@ O `ShowRepositoryImpl` encapsula as chamadas em `safeCall`, que devolve `Result<
 | Método | Endpoint | Uso |
 | --- | --- | --- |
 | GET | `/shows?page={n}` | Catálogo paginado de séries |
-| GET | `/search/shows?q={texto}` | Busca por nome (já disponível no repositório) |
+| GET | `/search/shows?q={texto}` | Busca por nome com *debounce* |
 | GET | `/shows/{id}?embed=crew` | Detalhes de uma série e equipe (para obter o criador) |
 
 Observação: a API do TVmaze não possui "diretor" no nível da série. O app exibe o **criador** (equipe com `type == "Creator"`), que fica oculto quando não existe.
@@ -157,6 +161,8 @@ O APK de debug fica em `app/build/outputs/apk/debug/`.
 | Teste | O que valida |
 | --- | --- |
 | `ShowMapperTest` | Mapeamento completo do DTO para o modelo (incluindo as duas imagens, data de lançamento e criador); campos nulos (imagem, nota, sinopse, url, data) e série sem `Creator` na equipe |
+| `HomeViewModelTest` | Carga inicial (`Success`, `Empty`), recuperação de `Error` com `retry()`, cancelamento de `refresh()` durante mudança de busca (`finally`) e filtros durante o *debounce* |
+| `DetailsViewModelTest` | Carga de detalhes (`Success`) e recuperação de `Error` com `retry()` usando `FakeShowRepository` e `MainDispatcherRule` |
 
 ### Testes manuais
 
@@ -179,25 +185,24 @@ As decisões de arquitetura, com o motivo e a alternativa descartada em cada uma
 **Concluído**
 - Criação do projeto e configuração de dependências
 - Camada de dados: Retrofit, DTOs, mapper e repositório
-- Injeção de dependência com Dagger
+- Injeção de dependência com Dagger (`@Inject`, `@Binds`, `@AssistedInject`)
 - Tratamento de erros com `Result` e `safeCall`
 - `HomeViewModel` e `HomeUiState` com `StateFlow`
 - `HomeScreen` e integração com a `MainActivity`
-- Testes unitários do `ShowMapper`
-- Navegação com rotas tipadas
+- Busca por nome com *debounce*, filtros por gênero/nota, paginação e *pull-to-refresh*
+- Tema claro/escuro e alternância de idioma (`EN-US` / `PT-BR`) no cabeçalho
+- Navegação com rotas tipadas (`Navigation Compose`)
 - `DetailsViewModel` com `@AssistedInject`
-- `DetailsScreen` com cabeçalho em fade, gêneros e sinopse formatada
-- Imagem `medium`/`original`, data de lançamento e criador no modelo
-- README e `DECISIONS.md`
+- `DetailsScreen` com cabeçalho em fade, gêneros, sinopse em HTML, botão **More info / Mais informações** e botão de voltar em erro/carregamento
+- Acessibilidade para TalkBack (`contentDescription`, `heading()` e remoção de leitura duplicada)
+- Testes unitários: `ShowMapperTest`, `HomeViewModelTest` e `DetailsViewModelTest`
+- `README.md` e `docs/DECISIONS.md`
 
 **Em andamento**
-- Botão **Mais informações** (abrir o `url` no navegador)
-- Alinhamento da listagem com o endpoint `search/shows`
+- Executar e registrar os resultados observados dos testes manuais
 
 **A fazer**
-- Executar e registrar os testes manuais
-- Testes das ViewModels (sucesso, vazio e erro) com repositório falso
-- Busca por nome e paginação
+- Merge da branch `dev` na `main` e entrega final
 
 ## Versionamento
 
@@ -206,14 +211,11 @@ As decisões de arquitetura, com o motivo e a alternativa descartada em cada uma
 
 ## Melhorias futuras
 
-- Botão **Mais informações** e testes das ViewModels (itens acima).
-- Busca por nome com `debounce` e paginação infinita na lista.
 - Cache local com Room para uso offline e **séries favoritas** salvas no aparelho.
 - Conta de usuário com **Firebase Authentication** e sincronização dos favoritos na nuvem (Firestore).
 - **Nota do usuário** e **comentários** por série (exigem backend e regras de segurança, por isso ficaram fora do escopo do case).
 - CI com GitHub Actions (build e testes a cada Pull Request).
-- Testes de interface com Compose Test e Crashlytics para monitoramento.
-- Suporte a modo escuro revisado e a mais idiomas.
+- Testes de interface com Compose Test (`createComposeRule`) e Crashlytics para monitoramento.
 
 ## Autor
 
