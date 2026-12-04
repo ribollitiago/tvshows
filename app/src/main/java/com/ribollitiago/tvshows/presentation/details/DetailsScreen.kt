@@ -168,6 +168,11 @@ fun DetailsContent(
                             Text(text = text)
                         }
                     }
+                    Spacer(
+                        modifier = Modifier
+                            .height(96.dp)
+                            .navigationBarsPadding()
+                    )
                 }
 
                 TopAppBar(
