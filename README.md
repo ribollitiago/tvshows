@@ -8,11 +8,13 @@ Aplicativo Android que consome a [API pública do TVmaze](https://www.tvmaze.com
 - [Ciclo de vida e navegação](#ciclo-de-vida-e-navegação)
 - [Tecnologias](#tecnologias)
 - [Arquitetura](#arquitetura)
+- [Endpoints utilizados](#endpoints-utilizados)
 - [Como executar](#como-executar)
 - [Testes](#testes)
 - [Decisões técnicas](#decisões-técnicas)
 - [Organização das tarefas (Kanban)](#organização-das-tarefas-kanban)
 - [Versionamento](#versionamento)
+- [Diferenciais](#diferenciais)
 - [Melhorias futuras](#melhorias-futuras)
 
 ## Funcionalidades
@@ -53,6 +55,8 @@ Ciclo de vida:
 | Coil 3 | Imagens | Feito para Compose e coroutines |
 | Coroutines + StateFlow | Assincronismo e estado | Requisições fora da thread principal e estado observável respeitando o ciclo de vida |
 | JUnit 4 + coroutines-test | Testes | Testes rápidos na JVM |
+| Firebase Crashlytics | Monitoramento de falhas | Registra erros de servidor e inesperados sem acoplar a camada de dados ao SDK (via `CrashReporter`) |
+| GitHub Actions | CI/CD | Roda os testes e o build a cada push e Pull Request, e anexa o APK nas releases |
 
 ## Arquitetura
 
@@ -62,7 +66,8 @@ MVVM organizado em três camadas, com dependências apontando para dentro (`pres
 ┌────────────────────────────────────────────────────────────┐
 │ presentation   Screen (Compose) ⇄ ViewModel ⇄ UiState      │
 ├────────────────────────────────────────────────────────────┤
-│ domain         ShowRepository (interface) · Show (modelo)  │
+│ domain         ShowRepository · CrashReporter (interfaces) │
+│                Show · AppError (modelo e erros)            │
 ├────────────────────────────────────────────────────────────┤
 │ data           ShowRepositoryImpl → TvMazeApi → DTOs       │
 │                              ShowMapper (DTO → Show)       │
@@ -80,9 +85,11 @@ com.ribollitiago.tvshows
 ├── data
 │   ├── remote               TvMazeApi e DTOs (espelham o JSON)
 │   ├── mapper               ShowDto → Show
+│   ├── reporting            FirebaseCrashReporter (implementa o CrashReporter)
 │   └── ShowRepositoryImpl   Implementação + tratamento de erros (safeCall)
 ├── domain
-│   ├── model                Show
+│   ├── model                Show e AppError (erros tipados)
+│   ├── reporting            CrashReporter (contrato de registro de falhas)
 │   └── repository           ShowRepository (contrato)
 ├── presentation
 │   ├── home                 HomeScreen, HomeViewModel, HomeUiState, HomeFilters
@@ -99,7 +106,9 @@ Cada tela expõe um `StateFlow<UiState>` imutável, modelado como `sealed interf
 
 ### Tratamento de erros
 
-O `ShowRepositoryImpl` encapsula as chamadas em `safeCall`, que devolve `Result<T>` e converte falhas em mensagens para o usuário: sem conexão (`IOException`), erro do servidor (`HttpException`) e erro inesperado. O `CancellationException` é sempre relançado, para não quebrar o cancelamento de coroutines. As ViewModels não conhecem Retrofit.
+O `ShowRepositoryImpl` encapsula as chamadas em `safeCall`, que devolve `Result<T>` e converte as falhas em erros tipados (`AppError`): `NoConnection` (`IOException`), `Server(code)` (`HttpException`) e `Unknown`. O texto exibido ao usuário não fica no repositório: a interface traduz cada `AppError` pelo `AppStrings`, no idioma escolhido (EN-US / PT-BR). O `CancellationException` é sempre relançado, para não quebrar o cancelamento de coroutines. As ViewModels não conhecem Retrofit.
+
+Erros de servidor e inesperados também são registrados no Firebase Crashlytics como *non-fatal*, por meio da interface `CrashReporter` (a implementação com o SDK fica na camada de dados e é injetada pelo Dagger). Falta de conexão não é registrada, por ser um caso comum e esperado.
 
 ### Injeção de dependência
 
@@ -146,6 +155,10 @@ Pela linha de comando (no Windows use `gradlew.bat`):
 
 O APK de debug fica em `app/build/outputs/apk/debug/`.
 
+### Firebase Crashlytics
+
+O arquivo `app/google-services.json` do repositório é **de exemplo**, apenas para o projeto compilar em qualquer máquina. Com ele, o app funciona normalmente, mas nenhum relatório é enviado. Para ver os relatórios no painel, substitua-o pelo arquivo do seu projeto Firebase (pacote `com.ribollitiago.tvshows`) e não o commite.
+
 ### Problemas comuns
 - **Erro de cache do KSP** (`lookups.tab is already registered`): rode `./gradlew --stop`, apague `app/build/kspCaches` e compile de novo.
 - **Conflito de versões do Compose**: as versões são controladas pelo Compose BOM em `gradle/libs.versions.toml`; evite fixar versões soltas de bibliotecas Compose.
@@ -163,6 +176,7 @@ O APK de debug fica em `app/build/outputs/apk/debug/`.
 | `ShowMapperTest` | Mapeamento completo do DTO para o modelo (incluindo as duas imagens, data de lançamento e criador); campos nulos (imagem, nota, sinopse, url, data) e série sem `Creator` na equipe |
 | `HomeViewModelTest` | Carga inicial (`Success`, `Empty`), recuperação de `Error` com `retry()`, cancelamento de `refresh()` durante mudança de busca (`finally`) e filtros durante o *debounce* |
 | `DetailsViewModelTest` | Carga de detalhes (`Success`) e recuperação de `Error` com `retry()` usando `FakeShowRepository` e `MainDispatcherRule` |
+| `ShowRepositoryImplTest` | Conversão de falhas em `AppError` (`NoConnection`, `Server`, `Unknown`), registro no `CrashReporter` apenas de erros de servidor e inesperados, e 404 do catálogo tratado como fim da lista |
 
 ### Testes manuais
 
@@ -187,6 +201,8 @@ As decisões de arquitetura, com o motivo e a alternativa descartada em cada uma
 
 ## Organização das tarefas (Kanban)
 
+Quadro no GitHub Projects: [TVShows](https://github.com/users/ribollitiago/projects/1). Resumo abaixo.
+
 **Concluído**
 - Criação do projeto e configuração de dependências
 - Camada de dados: Retrofit, DTOs, mapper e repositório
@@ -200,7 +216,10 @@ As decisões de arquitetura, com o motivo e a alternativa descartada em cada uma
 - `DetailsViewModel` com `@AssistedInject`
 - `DetailsScreen` com cabeçalho em fade, gêneros, sinopse em HTML, botão **More info / Mais informações** e botão de voltar em erro/carregamento
 - Acessibilidade para TalkBack (`contentDescription`, `heading()` e remoção de leitura duplicada)
-- Testes unitários: `ShowMapperTest`, `HomeViewModelTest` e `DetailsViewModelTest`
+- Tradução da tela de detalhes e das mensagens de erro (`AppError` + `AppStrings`)
+- Testes unitários: `ShowMapperTest`, `HomeViewModelTest`, `DetailsViewModelTest` e `ShowRepositoryImplTest`
+- CI/CD com GitHub Actions (testes, build e APK nas releases)
+- Firebase Crashlytics com `CrashReporter`
 - `README.md` e `docs/DECISIONS.md`
 
 **Em andamento**
@@ -212,15 +231,23 @@ As decisões de arquitetura, com o motivo e a alternativa descartada em cada uma
 ## Versionamento
 
 - Fluxo com a branch `dev` para o desenvolvimento e Pull Request para a `main`.
+- O CI (GitHub Actions) roda os testes e o build nas branches `main` e `dev` e nos Pull Requests.
 - Commits seguem o padrão [Conventional Commits](https://www.conventionalcommits.org/) (`feat`, `fix`, `test`, `docs`, `build`).
+
+## Diferenciais
+
+- **Conceitos de Clean Architecture:** camadas `data`, `domain` e `presentation`, com o domínio independente de frameworks e contratos (`ShowRepository`, `CrashReporter`) implementados na camada de dados.
+- **Testes automatizados adicionais** com JUnit: ViewModels, repositório e mapper.
+- **CI/CD básico** com GitHub Actions: `./gradlew test assembleDebug` a cada push e Pull Request, e APK anexado às releases (tags `v*`).
+- **Monitoramento** com Firebase Crashlytics.
+- **Acessibilidade:** `contentDescription`, semântica de cabeçalho (`heading()`) e remoção de leitura duplicada no TalkBack.
 
 ## Melhorias futuras
 
 - Cache local com Room para uso offline e **séries favoritas** salvas no aparelho.
 - Conta de usuário com **Firebase Authentication** e sincronização dos favoritos na nuvem (Firestore).
 - **Nota do usuário** e **comentários** por série (exigem backend e regras de segurança, por isso ficaram fora do escopo do case).
-- CI com GitHub Actions (build e testes a cada Pull Request).
-- Testes de interface com Compose Test (`createComposeRule`) e Crashlytics para monitoramento.
+- Testes de interface com Compose Test (`createComposeRule`).
 
 ## Autor
 
