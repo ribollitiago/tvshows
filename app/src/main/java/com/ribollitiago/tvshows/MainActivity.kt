@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -18,6 +19,9 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.ui.Modifier
+import com.ribollitiago.tvshows.presentation.i18n.AppLanguage
+import com.ribollitiago.tvshows.presentation.i18n.LocalAppStrings
+import com.ribollitiago.tvshows.presentation.i18n.appStringsFor
 import com.ribollitiago.tvshows.presentation.navigation.AppNavigation
 import com.ribollitiago.tvshows.ui.theme.TvShowsTheme
 
@@ -30,6 +34,7 @@ class MainActivity : ComponentActivity() {
         setContent {
             val systemDark = isSystemInDarkTheme()
             var darkTheme by rememberSaveable { mutableStateOf(systemDark) }
+            var language by rememberSaveable { mutableStateOf(AppLanguage.EN_US) }
 
             // Mantem os icones da barra de status legiveis quando o tema do app
             // difere do tema do sistema.
@@ -42,15 +47,24 @@ class MainActivity : ComponentActivity() {
             }
 
             TvShowsTheme(darkTheme = darkTheme) {
-                Surface(
-                    modifier = Modifier.fillMaxSize(),
-                    color = MaterialTheme.colorScheme.background
-                ) {
-                    AppNavigation(
-                        appComponent = appComponent,
-                        darkTheme = darkTheme,
-                        onToggleTheme = { darkTheme = !darkTheme }
-                    )
+                CompositionLocalProvider(LocalAppStrings provides appStringsFor(language)) {
+                    Surface(
+                        modifier = Modifier.fillMaxSize(),
+                        color = MaterialTheme.colorScheme.background
+                    ) {
+                        AppNavigation(
+                            appComponent = appComponent,
+                            darkTheme = darkTheme,
+                            onToggleTheme = { darkTheme = !darkTheme },
+                            onToggleLanguage = {
+                                language = if (language == AppLanguage.EN_US) {
+                                    AppLanguage.PT_BR
+                                } else {
+                                    AppLanguage.EN_US
+                                }
+                            }
+                        )
+                    }
                 }
             }
         }

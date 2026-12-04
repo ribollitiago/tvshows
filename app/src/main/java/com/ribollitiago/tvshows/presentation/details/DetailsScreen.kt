@@ -49,6 +49,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImage
 import com.ribollitiago.tvshows.domain.model.Show
+import com.ribollitiago.tvshows.presentation.i18n.LocalAppStrings
 import com.ribollitiago.tvshows.ui.theme.TvShowsTheme
 import kotlinx.coroutines.launch
 
@@ -76,38 +77,41 @@ fun DetailsContent(
     onBackClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    when (state) {
-        is DetailsUiState.Loading -> {
-            Box(
-                modifier = modifier.fillMaxSize(),
-                contentAlignment = Alignment.Center
-            ) {
-                CircularProgressIndicator()
-            }
-        }
+    val strings = LocalAppStrings.current
 
-        is DetailsUiState.Error -> {
-            Column(
-                modifier = modifier
-                    .fillMaxSize()
-                    .padding(16.dp),
-                verticalArrangement = Arrangement.Center,
-                horizontalAlignment = Alignment.CenterHorizontally
-            ) {
-                Text(text = state.message)
-                Spacer(modifier = Modifier.height(12.dp))
-                Button(onClick = onRetry) {
-                    Text(text = "Try again")
+    Box(modifier = modifier.fillMaxSize()) {
+        when (state) {
+            is DetailsUiState.Loading -> {
+                Box(
+                    modifier = Modifier.fillMaxSize(),
+                    contentAlignment = Alignment.Center
+                ) {
+                    CircularProgressIndicator()
                 }
             }
-        }
 
-        is DetailsUiState.Success -> {
-            val snackbarHostState = remember { SnackbarHostState() }
-            val scope = rememberCoroutineScope()
-            val uriHandler = LocalUriHandler.current
+            is DetailsUiState.Error -> {
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(16.dp),
+                    verticalArrangement = Arrangement.Center,
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    Text(text = state.message)
+                    Spacer(modifier = Modifier.height(12.dp))
+                    Button(onClick = onRetry) {
+                        Text(text = strings.tryAgain)
+                    }
+                }
+            }
 
-            Box(modifier = modifier.fillMaxSize()) {
+            is DetailsUiState.Success -> {
+                val snackbarHostState = remember { SnackbarHostState() }
+                val scope = rememberCoroutineScope()
+                val uriHandler = LocalUriHandler.current
+
+                Box(modifier = Modifier.fillMaxSize()) {
 
                 Column(
                     modifier = Modifier
@@ -121,7 +125,7 @@ fun DetailsContent(
                     ) {
                         AsyncImage(
                             model = state.show.imageOriginalUrl ?: state.show.imageMediumUrl,
-                            contentDescription = "${state.show.name} poster",
+                            contentDescription = strings.posterDescription(state.show.name),
                             contentScale = ContentScale.Crop,
                             modifier = Modifier
                                 .fillMaxSize()
@@ -158,10 +162,10 @@ fun DetailsContent(
                         }
 
                         state.show.premiered?.let {
-                            Text(text = "Premiered: ${formatPremiered(it)}")
+                            Text(text = strings.premiered(formatPremiered(it)))
                         }
                         state.show.creator?.let {
-                            Text(text = "Creator: $it")
+                            Text(text = strings.creator(it))
                         }
                         state.show.summary?.let { html ->
                             val text = remember(html) { AnnotatedString.fromHtml(html) }
@@ -174,21 +178,6 @@ fun DetailsContent(
                             .navigationBarsPadding()
                     )
                 }
-
-                TopAppBar(
-                    title = { Text("") },
-                    colors = TopAppBarDefaults.topAppBarColors(
-                        containerColor = Color.Transparent
-                    ),
-                    navigationIcon = {
-                        IconButton(onClick = onBackClick) {
-                            Icon(
-                                imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                                contentDescription = "Back"
-                            )
-                        }
-                    }
-                )
 
                 state.show.url?.let { url ->
                     Column(
@@ -206,7 +195,7 @@ fun DetailsContent(
                                         uriHandler.openUri(url)
                                     } catch (e: IllegalArgumentException) {
                                         scope.launch {
-                                            snackbarHostState.showSnackbar("No browser found to open the link")
+                                            snackbarHostState.showSnackbar(strings.noBrowserFound)
                                         }
                                     }
                                 },
@@ -219,14 +208,31 @@ fun DetailsContent(
                 }
             }
         }
+        }
 
+        TopAppBar(
+            title = { Text("") },
+            colors = TopAppBarDefaults.topAppBarColors(
+                containerColor = Color.Transparent
+            ),
+            navigationIcon = {
+                IconButton(onClick = onBackClick) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                        contentDescription = strings.back
+                    )
+                }
+            }
+        )
     }
 }
 
 @Composable
 private fun MoreInfoButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
+    val strings = LocalAppStrings.current
+
     Button(onClick = onClick, modifier = modifier.fillMaxWidth()) {
-        Text("More info")
+        Text(strings.moreInfo)
     }
 }
 
@@ -267,6 +273,8 @@ private fun GenreChips(
     genres: List<String>,
     modifier: Modifier = Modifier
 ) {
+    val strings = LocalAppStrings.current
+
     FlowRow(
         modifier = modifier,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -279,7 +287,7 @@ private fun GenreChips(
                 contentColor = MaterialTheme.colorScheme.onSecondaryContainer
             ) {
                 Text(
-                    text = genre,
+                    text = strings.translateGenre(genre),
                     style = MaterialTheme.typography.labelLarge,
                     modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp)
                 )

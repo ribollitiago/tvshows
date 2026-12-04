@@ -22,6 +22,7 @@ fun AppNavigation(
     appComponent: AppComponent,
     darkTheme: Boolean,
     onToggleTheme: () -> Unit,
+    onToggleLanguage: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val navController = rememberNavController()
@@ -42,7 +43,8 @@ fun AppNavigation(
                 viewModel = viewModel,
                 onShowClick = { id -> navController.navigate(Route.Details(id)) },
                 darkTheme = darkTheme,
-                onToggleTheme = onToggleTheme
+                onToggleTheme = onToggleTheme,
+                onToggleLanguage = onToggleLanguage
             )
         }
 
