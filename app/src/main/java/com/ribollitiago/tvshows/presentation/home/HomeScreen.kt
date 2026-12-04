@@ -143,9 +143,9 @@ fun HomeContent(
                                 if (darkTheme) R.drawable.ic_light_mode else R.drawable.ic_dark_mode
                             ),
                             contentDescription = if (darkTheme) {
-                                "Mudar para tema claro"
+                                "Switch to light theme"
                             } else {
-                                "Mudar para tema escuro"
+                                "Switch to dark theme"
                             }
                         )
                     }
@@ -203,7 +203,7 @@ private fun SearchField(
         modifier = modifier
             .fillMaxWidth()
             .padding(horizontal = 16.dp, vertical = 8.dp),
-        placeholder = { Text("Buscar série") },
+        placeholder = { Text("Search shows") },
         leadingIcon = {
             Icon(
                 imageVector = Icons.Filled.Search,
@@ -215,7 +215,7 @@ private fun SearchField(
                 IconButton(onClick = { onQueryChange("") }) {
                     Icon(
                         imageVector = Icons.Filled.Close,
-                        contentDescription = "Limpar busca"
+                        contentDescription = "Clear search"
                     )
                 }
             }
@@ -246,7 +246,7 @@ private fun FilterBar(
             FilterChip(
                 selected = filters.sortByRating,
                 onClick = onToggleSortByRating,
-                label = { Text("Melhor nota") },
+                label = { Text("Top rated") },
                 leadingIcon = {
                     Icon(
                         imageVector = if (filters.sortByRating) Icons.Filled.Check else Icons.Filled.Star,
@@ -261,7 +261,7 @@ private fun FilterBar(
             FilterChip(
                 selected = filters.onlyTopRated,
                 onClick = onToggleTopRated,
-                label = { Text("Nota 8+") },
+                label = { Text("Rating 8+") },
                 leadingIcon = if (filters.onlyTopRated) {
                     {
                         Icon(
@@ -298,7 +298,7 @@ private fun FilterBar(
         if (filters.hasActiveFilters) {
             item(key = "clear_filters") {
                 TextButton(onClick = onClearFilters) {
-                    Text("Limpar")
+                    Text("Clear")
                 }
             }
         }
@@ -338,15 +338,15 @@ private fun HomeBody(
             ) {
                 Text(
                     text = when {
-                        hasActiveFilters -> "Nenhuma série corresponde aos filtros selecionados."
-                        query.isBlank() -> "Nenhuma série encontrada."
-                        else -> "Nenhuma série encontrada para \"${query.trim()}\"."
+                        hasActiveFilters -> "No shows match the selected filters."
+                        query.isBlank() -> "No shows found."
+                        else -> "No shows found for \"${query.trim()}\"."
                     }
                 )
                 if (hasActiveFilters) {
                     Spacer(modifier = Modifier.height(12.dp))
                     Button(onClick = onClearFilters) {
-                        Text(text = "Limpar filtros")
+                        Text(text = "Clear filters")
                     }
                 }
             }
@@ -363,7 +363,7 @@ private fun HomeBody(
                 Text(text = state.message)
                 Spacer(modifier = Modifier.height(12.dp))
                 Button(onClick = onRetry) {
-                    Text(text = "Tentar novamente")
+                    Text(text = "Try again")
                 }
             }
         }
@@ -438,7 +438,7 @@ private fun HomeBody(
                         ) {
                             Icon(
                                 imageVector = Icons.Filled.KeyboardArrowUp,
-                                contentDescription = "Voltar ao topo"
+                                contentDescription = "Back to top"
                             )
                         }
                     }
@@ -464,7 +464,7 @@ private fun ShowItem(
         ) {
             AsyncImage(
                 model = show.imageMediumUrl,
-                contentDescription = "Pôster de ${show.name}",
+                contentDescription = "${show.name} poster",
                 contentScale = ContentScale.Crop,
                 modifier = Modifier.size(width = 80.dp, height = 110.dp)
             )
@@ -514,7 +514,7 @@ private fun HomeContentSuccessPreview() {
                         imageMediumUrl = null,
                         imageOriginalUrl = null,
                         rating = 9.2,
-                        summary = "Um professor de química vira fabricante de drogas.",
+                        summary = "A chemistry teacher turns into a drug manufacturer.",
                         url = null,
                         premiered = null,
                         creator = null
@@ -556,7 +556,7 @@ private fun HomeContentSuccessPreview() {
 private fun HomeContentErrorPreview() {
     TvShowsTheme {
         HomeContent(
-            state = HomeUiState.Error("Sem conexão com a internet."),
+            state = HomeUiState.Error("No internet connection."),
             query = "",
             filters = HomeFilters(),
             availableGenres = emptyList(),

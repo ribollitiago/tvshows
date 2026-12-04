@@ -97,7 +97,7 @@ fun DetailsContent(
                 Text(text = state.message)
                 Spacer(modifier = Modifier.height(12.dp))
                 Button(onClick = onRetry) {
-                    Text(text = "Tentar novamente")
+                    Text(text = "Try again")
                 }
             }
         }
@@ -121,7 +121,7 @@ fun DetailsContent(
                     ) {
                         AsyncImage(
                             model = state.show.imageOriginalUrl ?: state.show.imageMediumUrl,
-                            contentDescription = "Pôster de ${state.show.name}",
+                            contentDescription = "${state.show.name} poster",
                             contentScale = ContentScale.Crop,
                             modifier = Modifier
                                 .fillMaxSize()
@@ -158,10 +158,10 @@ fun DetailsContent(
                         }
 
                         state.show.premiered?.let {
-                            Text(text = "Lançamento: ${formatPremiered(it)}")
+                            Text(text = "Premiered: ${formatPremiered(it)}")
                         }
                         state.show.creator?.let {
-                            Text(text = "Criador: $it")
+                            Text(text = "Creator: $it")
                         }
                         state.show.summary?.let { html ->
                             val text = remember(html) { AnnotatedString.fromHtml(html) }
@@ -184,7 +184,7 @@ fun DetailsContent(
                         IconButton(onClick = onBackClick) {
                             Icon(
                                 imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                                contentDescription = "Voltar"
+                                contentDescription = "Back"
                             )
                         }
                     }
@@ -206,7 +206,7 @@ fun DetailsContent(
                                         uriHandler.openUri(url)
                                     } catch (e: IllegalArgumentException) {
                                         scope.launch {
-                                            snackbarHostState.showSnackbar("Nenhum navegador encontrado para abrir o link")
+                                            snackbarHostState.showSnackbar("No browser found to open the link")
                                         }
                                     }
                                 },
@@ -226,7 +226,7 @@ fun DetailsContent(
 @Composable
 private fun MoreInfoButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
     Button(onClick = onClick, modifier = modifier.fillMaxWidth()) {
-        Text("Mais informações")
+        Text("More info")
     }
 }
 
@@ -243,7 +243,7 @@ private fun DetailsContentSuccessPreview() {
                     imageMediumUrl = "https://static.tvmaze.com/uploads/images/medium_portrait/501/1253519.jpg",
                     imageOriginalUrl = "https://static.tvmaze.com/uploads/images/original_untouched/501/1253519.jpg",
                     rating = 9.2,
-                    summary = "Um professor de química vira fabricante de drogas.",
+                    summary = "A chemistry teacher turns into a drug manufacturer.",
                     url = "https://www.tvmaze.com/shows/169/breaking-bad",
                     premiered = "2008-01-20",
                     creator = "Vince Gilligan"

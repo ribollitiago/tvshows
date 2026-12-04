@@ -74,7 +74,7 @@ class HomeViewModel @Inject constructor(
                     }
                     .onFailure { error ->
                         _uiState.value = HomeUiState.Error(
-                            error.message ?: "Erro ao buscar séries."
+                            error.message ?: "Error searching shows."
                         )
                     }
             }
@@ -178,7 +178,7 @@ class HomeViewModel @Inject constructor(
             }
             .onFailure { error ->
                 _uiState.value = HomeUiState.Error(
-                    error.message ?: "Erro ao buscar séries."
+                    error.message ?: "Error searching shows."
                 )
             }
     }
@@ -225,7 +225,7 @@ class HomeViewModel @Inject constructor(
 
                     if (loadedShows.isEmpty()) {
                         _uiState.value = HomeUiState.Error(
-                            error.message ?: "Erro ao carregar séries."
+                            error.message ?: "Error loading shows."
                         )
                     } else {
                         publish()

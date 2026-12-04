@@ -33,7 +33,7 @@ class DetailsViewModel @AssistedInject constructor(
             _uiState.value = DetailsUiState.Loading
             showRepository.getShow(id)
                 .onSuccess { _uiState.value = DetailsUiState.Success(it) }
-                .onFailure { _uiState.value = DetailsUiState.Error( it.message ?: "Erro ao carregar detalhes da série" )}
+                .onFailure { _uiState.value = DetailsUiState.Error( it.message ?: "Error loading show details" )}
         }
     }
 

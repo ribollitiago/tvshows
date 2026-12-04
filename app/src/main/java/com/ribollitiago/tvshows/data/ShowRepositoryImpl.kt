@@ -39,10 +39,10 @@ class ShowRepositoryImpl @Inject constructor(
         } catch (e: CancellationException) {
             throw e
         } catch (e: IOException) {
-            Result.failure(Exception("Sem conexão com a internet. Verifique sua rede.", e))
+            Result.failure(Exception("No internet connection. Please check your network.", e))
         } catch (e: HttpException) {
-            Result.failure(Exception("Erro no servidor (${e.code()}). Tente novamente.", e))
+            Result.failure(Exception("Server error (${e.code()}). Please try again.", e))
         } catch (e: Exception) {
-            Result.failure(Exception("Erro inesperado ao carregar dados.", e))
+            Result.failure(Exception("Unexpected error while loading data.", e))
         }
 }
