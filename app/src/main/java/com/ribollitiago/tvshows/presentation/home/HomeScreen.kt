@@ -59,6 +59,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
@@ -141,7 +142,8 @@ fun HomeContent(
                 title = {
                     Text(
                         text = "TvShows",
-                        fontWeight = FontWeight.SemiBold
+                        fontWeight = FontWeight.SemiBold,
+                        modifier = Modifier.semantics { heading() }
                     )
                 },
                 actions = {
@@ -490,7 +492,7 @@ private fun ShowItem(
         ) {
             AsyncImage(
                 model = show.imageMediumUrl,
-                contentDescription = strings.posterDescription(show.name),
+                contentDescription = null,
                 contentScale = ContentScale.Crop,
                 modifier = Modifier.size(width = 80.dp, height = 110.dp)
             )
