@@ -173,8 +173,13 @@ O APK de debug fica em `app/build/outputs/apk/debug/`.
 | 3 | Abrir detalhes e voltar | Tocar numa série e, depois, no botão de voltar | Tela de detalhes com imagem, nome, gêneros, lançamento e sinopse legível, sem tags HTML; o retorno mantém a lista | _Preencher após executar_ |
 | 4 | Série com dados ausentes | Abrir uma série sem imagem ou sem sinopse | A tela abre normalmente; os campos ausentes são omitidos | _Preencher após executar_ |
 | 5 | Rotação de tela | Girar o aparelho na lista e nos detalhes | O conteúdo é mantido, sem nova tela de carregamento | _Preencher após executar_ |
+| 6 | Busca e filtros | Digitar o nome de uma série na busca, aguardar a pausa da digitação e combinar com os filtros de gênero e de nota; limpar a busca com o **X** | Os resultados aparecem após o *debounce*; sem resultados, a mensagem de lista vazia no idioma atual; ao limpar, o catálogo volta | _Preencher após executar_ |
+| 7 | Idioma e mensagens de erro | Alternar entre **EN-US** e **PT-BR** na Home, abrir uma série e, com o modo avião, provocar um erro na Home e nos detalhes | Textos, gêneros e mensagens de erro mudam com o idioma nas duas telas; sinopse, nome da série e criador permanecem como vêm da API | _Preencher após executar_ |
+| 8 | Envio de falha ao Crashlytics | Com um botão de teste temporário que lança `RuntimeException`, tocar nele, reabrir o app e conferir o painel do Firebase | O app fecha e o relatório é enviado na reabertura. O botão foi usado apenas para este teste e removido do código depois | _Preencher após executar_ |
 
 > Registre em **Resultado observado** o que foi verificado no aparelho, com o dispositivo e a versão do Android usados.
+
+> O cenário 8 foi executado manualmente com um botão fictício de crash, usado só para validar a integração com o Crashlytics (sem o botão no código final). Erros de servidor e inesperados também são registrados como *non-fatal*; falta de conexão não é registrada.
 
 ## Decisões técnicas
 
