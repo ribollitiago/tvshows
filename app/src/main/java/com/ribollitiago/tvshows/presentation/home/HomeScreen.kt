@@ -58,6 +58,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
@@ -67,6 +69,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImage
 import com.ribollitiago.tvshows.R
 import com.ribollitiago.tvshows.domain.model.Show
+import com.ribollitiago.tvshows.presentation.i18n.LocalAppStrings
 import com.ribollitiago.tvshows.ui.theme.TvShowsTheme
 import kotlinx.coroutines.launch
 
@@ -79,6 +82,7 @@ fun HomeScreen(
     onShowClick: (Int) -> Unit,
     darkTheme: Boolean,
     onToggleTheme: () -> Unit,
+    onToggleLanguage: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -102,6 +106,7 @@ fun HomeScreen(
         onShowClick = onShowClick,
         darkTheme = darkTheme,
         onToggleTheme = onToggleTheme,
+        onToggleLanguage = onToggleLanguage,
         modifier = modifier
     )
 }
@@ -124,8 +129,11 @@ fun HomeContent(
     onShowClick: (Int) -> Unit,
     darkTheme: Boolean,
     onToggleTheme: () -> Unit,
+    onToggleLanguage: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val strings = LocalAppStrings.current
+
     Scaffold(
         modifier = modifier.fillMaxSize(),
         topBar = {
@@ -137,15 +145,26 @@ fun HomeContent(
                     )
                 },
                 actions = {
+                    TextButton(
+                        onClick = onToggleLanguage,
+                        modifier = Modifier.semantics {
+                            contentDescription = strings.switchLanguageDescription
+                        }
+                    ) {
+                        Text(
+                            text = strings.language.label,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                    }
                     IconButton(onClick = onToggleTheme) {
                         Icon(
                             painter = painterResource(
                                 if (darkTheme) R.drawable.ic_light_mode else R.drawable.ic_dark_mode
                             ),
                             contentDescription = if (darkTheme) {
-                                "Switch to light theme"
+                                strings.switchToLightTheme
                             } else {
-                                "Switch to dark theme"
+                                strings.switchToDarkTheme
                             }
                         )
                     }
@@ -196,6 +215,7 @@ private fun SearchField(
     modifier: Modifier = Modifier
 ) {
     val focusManager = LocalFocusManager.current
+    val strings = LocalAppStrings.current
 
     OutlinedTextField(
         value = query,
@@ -203,7 +223,7 @@ private fun SearchField(
         modifier = modifier
             .fillMaxWidth()
             .padding(horizontal = 16.dp, vertical = 8.dp),
-        placeholder = { Text("Search shows") },
+        placeholder = { Text(strings.searchPlaceholder) },
         leadingIcon = {
             Icon(
                 imageVector = Icons.Filled.Search,
@@ -215,7 +235,7 @@ private fun SearchField(
                 IconButton(onClick = { onQueryChange("") }) {
                     Icon(
                         imageVector = Icons.Filled.Close,
-                        contentDescription = "Clear search"
+                        contentDescription = strings.clearSearch
                     )
                 }
             }
@@ -237,6 +257,8 @@ private fun FilterBar(
     onClearFilters: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val strings = LocalAppStrings.current
+
     LazyRow(
         modifier = modifier.fillMaxWidth(),
         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 4.dp),
@@ -246,7 +268,7 @@ private fun FilterBar(
             FilterChip(
                 selected = filters.sortByRating,
                 onClick = onToggleSortByRating,
-                label = { Text("Top rated") },
+                label = { Text(strings.filterTopRated) },
                 leadingIcon = {
                     Icon(
                         imageVector = if (filters.sortByRating) Icons.Filled.Check else Icons.Filled.Star,
@@ -261,7 +283,7 @@ private fun FilterBar(
             FilterChip(
                 selected = filters.onlyTopRated,
                 onClick = onToggleTopRated,
-                label = { Text("Rating 8+") },
+                label = { Text(strings.filterRating8Plus) },
                 leadingIcon = if (filters.onlyTopRated) {
                     {
                         Icon(
@@ -282,7 +304,7 @@ private fun FilterBar(
             FilterChip(
                 selected = selected,
                 onClick = { onToggleGenre(genre) },
-                label = { Text(genre) },
+                label = { Text(strings.translateGenre(genre)) },
                 leadingIcon = if (selected) {
                     {
                         Icon(
@@ -298,7 +320,7 @@ private fun FilterBar(
         if (filters.hasActiveFilters) {
             item(key = "clear_filters") {
                 TextButton(onClick = onClearFilters) {
-                    Text("Clear")
+                    Text(strings.clearFilters)
                 }
             }
         }
@@ -318,6 +340,8 @@ private fun HomeBody(
     onShowClick: (Int) -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val strings = LocalAppStrings.current
+
     when(state) {
         is HomeUiState.Loading -> {
             Box(
@@ -338,15 +362,15 @@ private fun HomeBody(
             ) {
                 Text(
                     text = when {
-                        hasActiveFilters -> "No shows match the selected filters."
-                        query.isBlank() -> "No shows found."
-                        else -> "No shows found for \"${query.trim()}\"."
+                        hasActiveFilters -> strings.emptyWithFilters
+                        query.isBlank() -> strings.emptyCatalog
+                        else -> strings.emptyForQuery(query.trim())
                     }
                 )
                 if (hasActiveFilters) {
                     Spacer(modifier = Modifier.height(12.dp))
                     Button(onClick = onClearFilters) {
-                        Text(text = "Clear filters")
+                        Text(text = strings.clearFilters)
                     }
                 }
             }
@@ -363,7 +387,7 @@ private fun HomeBody(
                 Text(text = state.message)
                 Spacer(modifier = Modifier.height(12.dp))
                 Button(onClick = onRetry) {
-                    Text(text = "Try again")
+                    Text(text = strings.tryAgain)
                 }
             }
         }
@@ -438,7 +462,7 @@ private fun HomeBody(
                         ) {
                             Icon(
                                 imageVector = Icons.Filled.KeyboardArrowUp,
-                                contentDescription = "Back to top"
+                                contentDescription = strings.backToTop
                             )
                         }
                     }
@@ -454,6 +478,8 @@ private fun ShowItem(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val strings = LocalAppStrings.current
+
     Card(
         modifier = modifier
             .fillMaxWidth()
@@ -464,7 +490,7 @@ private fun ShowItem(
         ) {
             AsyncImage(
                 model = show.imageMediumUrl,
-                contentDescription = "${show.name} poster",
+                contentDescription = strings.posterDescription(show.name),
                 contentScale = ContentScale.Crop,
                 modifier = Modifier.size(width = 80.dp, height = 110.dp)
             )
@@ -484,7 +510,7 @@ private fun ShowItem(
                     val subtitle = buildList {
                         show.rating?.let { add("★ $it") }
                         if (show.genres.isNotEmpty()) {
-                            add(show.genres.take(3).joinToString(" • "))
+                            add(show.genres.take(3).joinToString(" • ") { strings.translateGenre(it) })
                         }
                     }.joinToString("  •  ")
                     Text(
@@ -546,7 +572,8 @@ private fun HomeContentSuccessPreview() {
             onLoadMore = {},
             onShowClick = {},
             darkTheme = false,
-            onToggleTheme = {}
+            onToggleTheme = {},
+            onToggleLanguage = {}
         )
     }
 }
@@ -570,7 +597,8 @@ private fun HomeContentErrorPreview() {
             onLoadMore = {},
             onShowClick = {},
             darkTheme = false,
-            onToggleTheme = {}
+            onToggleTheme = {},
+            onToggleLanguage = {}
         )
     }
 }
